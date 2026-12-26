@@ -1,5 +1,14 @@
 # Change history
 
+## 1.0.0-rc.2 · 2026-12-26
+
+- A new Magento installation can discover the price explanation command before customer tables exist. The simulator now loads only when the command runs.
+- The Admin expiration report handles an invalid website filter without a PHP 8.5 deprecation. Invalid filters still return a validation message.
+- Added a regression test for command discovery and corrected a PHP 8.5 warning in a quick order test.
+- Upgrade from 1.0.0-rc.1 by rebuilding dependency injection and cleaning the cache. The schema, agreements and public interfaces are unchanged.
+
+Use this candidate for staging and merchant acceptance.
+
 ## 1.0.0-rc.1
 
 Public release candidate for staging and merchant acceptance. The runtime files match the locally tested 1.0.0 build.

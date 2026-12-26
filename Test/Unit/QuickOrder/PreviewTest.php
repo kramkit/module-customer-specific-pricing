@@ -247,7 +247,7 @@ final class PreviewTest extends TestCase
             ],
             'stock_args' => [[5, 1.0, 1.0, 0.0, 1]],
         ];
-        $lines = array_map(static fn ($sku) => ['line' => ord($sku), 'sku' => $sku, 'qty' => '1'], ['A', 'B', 'C', 'case']);
+        $lines = array_map(static fn ($sku) => ['line' => ord($sku[0]), 'sku' => $sku, 'qty' => '1'], ['A', 'B', 'C', 'case']);
         $result = $this->service($options)->build(11, $this->quote(), $lines);
         self::assertSame([], $result['targets']);
         self::assertNull($result['review']['total']);

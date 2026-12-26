@@ -2,6 +2,12 @@
 
 The 1.0.0 checks and earlier reference runs used Magento Open Source 2.4.9, PHP 8.4.18 and MySQL 8.4.8. The module was installed under `app/code` in an isolated store. Results apply to the tested configurations.
 
+## 1.0.0-rc.2 verification
+
+On Magento Open Source 2.4.9, the previous candidate loaded customer metadata during command discovery before setup had created the EAV tables. A clean installation with the deferred simulator completed all setup steps. After compilation, the explanation command selected the expected €24 agreement for a €30 product.
+
+With the optional Catalog Permissions interface available, 1,111 PHPUnit tests passed with 9,162 assertions on both PHP 8.4 and 8.5. These local checks do not establish compatibility with a merchant's theme, tax settings, payment services or extensions.
+
 ## Reproduce the automated checks
 
 Start from the Magento root. Keep outbound email, third-party integrations and real payments disabled. Use dedicated test accounts, a disposable database and products that can be viewed and bought by the selected customer.
