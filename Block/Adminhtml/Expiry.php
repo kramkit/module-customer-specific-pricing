@@ -80,7 +80,7 @@ class Expiry extends Template
         $days = $this->positiveInteger($request->getParam('days', 30));
         $type = $request->getParam('type', 'all');
         $page = $this->positiveInteger($request->getParam('page', 1));
-        $validWebsite = isset($websites[$websiteId]);
+        $validWebsite = $websiteId !== null && isset($websites[$websiteId]);
         $validDays = in_array($days, self::WINDOWS, true);
         $validType = is_string($type) && isset($types[$type]);
         $data = [

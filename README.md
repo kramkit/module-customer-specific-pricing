@@ -1,6 +1,6 @@
 # KramKit Customer-Specific Pricing
 
-**1.0.0-rc.1 · Release candidate · Magento Open Source · MIT**
+**1.0.0-rc.2 · Release candidate · Magento Open Source · MIT**
 
 Negotiate a price with one buyer or publish a shared price list to selected accounts on a website. Sales staff can explain a price, renew contracts together and trace a disputed charge to the exact agreement or list revision. ERP clients can synchronize individual contracts over REST or the CLI. Buyers can browse their negotiated prices, explore quantity breaks, download their price book and review multi-item orders from My Account. The lowest eligible price wins.
 
@@ -17,14 +17,16 @@ For a configurable product, enter the exact child SKU. If only the narrow amber 
 Install the exact prerelease from the Magento project root on staging. Configure Adobe Commerce Marketplace repository access if the project still needs to resolve Magento dependencies.
 
 ```sh
-composer require kramkit/module-customer-specific-pricing:1.0.0-rc.1
+composer require kramkit/module-customer-specific-pricing:1.0.0-rc.2
 ```
 
-Then follow the setup and validation steps below. Keep one module installation per store.
+On a new store, install this candidate before running Magento setup. It defers customer data access until a price explanation is requested. Upgrades from 1.0.0-rc.1 need a dependency injection rebuild and cache clean. No agreement reimport or schema change is required.
+
+Follow the setup and validation steps below. Keep one module installation per store.
 
 This release candidate targets Magento Open Source 2.4.9, PHP 8.4 and MySQL 8.4. See [composer.json](composer.json) for constraints. Enable Magento Catalog Inventory, Checkout, Cron, Email, GraphQL, Webapi, Ui, MSRP and ConfigurableProduct and use a supported PHP version with BCMath, intl, JSON and mbstring. Other combinations remain unverified.
 
-Back up test data before upgrading. Place the module root at `app/code/KramKit/CustomerSpecificPricing`. Run the following from the Magento root. Substitute the installed frontend theme and deploy the locales in use.
+Back up test data before upgrading. For a manual installation only, place the module root at `app/code/KramKit/CustomerSpecificPricing`. Run the following from the Magento root. Substitute the installed frontend theme and deploy the locales in use.
 
 ```sh
 bin/magento module:enable KramKit_CustomerSpecificPricing
