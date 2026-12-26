@@ -1,0 +1,35 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\CustomerSpecificPricing\Block\Adminhtml\OrderAudit $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$rows = $block->getAuditRows();
+$sources = $block->getSources($rows);
+?>
+<?php if ($rows): ?>
+    <section class="admin__page-section" aria-labelledby="kramkit-csp-order-audit-title">
+        <div class="admin__page-section-title"><span class="title" id="kramkit-csp-order-audit-title"><?= $escaper->escapeHtml(__('Customer-Specific Pricing Audit')) ?></span></div>
+        <div class="admin__page-section-content">
+            <p><?= $escaper->escapeHtml(__('These agreement IDs were recorded when the order was placed. Opening an agreement shows its current audit record and does not change the order.')) ?></p>
+            <table class="data-grid">
+                <thead><tr><th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Ordered SKU')) ?></th><th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Price agreement')) ?></th></tr></thead>
+                <tbody>
+                    <?php foreach ($rows as $row): ?>
+                        <?php $source = $sources[$row['agreement_id']] ?? null; ?>
+                        <tr>
+                            <td><?= $escaper->escapeHtml($row['sku']) ?></td>
+                            <td>
+                                <?php if ($source): ?>
+                                    <a href="<?= $escaper->escapeUrl($source['url']) ?>"><?= $escaper->escapeHtml(__('Agreement #%1', $row['agreement_id'])) ?></a>
+                                    <?= $escaper->escapeHtml($source['label'] ?? '') ?>
+                                <?php else: ?>
+                                    <?= $escaper->escapeHtml(__('Agreement #%1', $row['agreement_id'])) ?>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+<?php endif; ?>

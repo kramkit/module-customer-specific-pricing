@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Catalog\Block\Product\ListProduct;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$list = $block->getLayout()->getBlock($block->getData('product_list_block'));
+if (!$list instanceof ListProduct) {
+    return;
+}
+$collection = $list->getLoadedProductCollection();
+if (!$collection->isLoaded()) {
+    return;
+}
+$ids = [];
+foreach ($collection as $product) {
+    if (in_array($product->getTypeId(), ['simple', 'virtual'], true) && !$product->getHasOptions()) {
+        $ids[] = (int)$product->getId();
+    }
+}
+if (!$ids) {
+    return;
+}
+?>
+<span hidden
+      data-kramkit-listing-url="<?= $escaper->escapeHtmlAttr($block->getUrl('kramkitpricing/price/listing', ['_nosid' => true])) ?>"
+      data-products="<?= $escaper->escapeHtmlAttr(implode(',', $ids)) ?>"></span>

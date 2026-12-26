@@ -1,0 +1,503 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\CustomerSpecificPricing\Block\Adminhtml\Workbench $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$filters = $block->getFilters();
+$selectedStatus = $filters['agreement_status'];
+if ($filters['expires_within'] !== '' && in_array($selectedStatus, ['', 'current'], true)) {
+    $selectedStatus = 'expires_' . $filters['expires_within'];
+}
+$rows = $block->getRows();
+$websites = $block->getWebsites();
+$simulation = $block->getSimulation();
+$replacement = $block->getReplacementAgreement();
+$renewal = $block->getRenewalAgreement();
+$canManageBulk = $block->canManageBulk();
+?>
+<div class="kramkit-csp">
+    <div class="message message-notice">
+        <div>
+            <?= $escaper->escapeHtml(__('Manage individual agreements here. Use Shared price lists for terms assigned to multiple buyers. The lowest eligible amount wins and never raises the Magento final price.')) ?>
+            <?= $escaper->escapeHtml(__('Supported products include simple and virtual products and simple child SKUs of configurable products without customizable options.')) ?>
+        </div>
+    </div>
+    <p class="kramkit-csp-guidance">
+        <?= $escaper->escapeHtml(__('Pricing is disabled by default. Enable it in Stores > Configuration > Catalog > Customer-Specific Pricing for the applicable store scope.')) ?>
+        <?= $escaper->escapeHtml(__('All dates below are UTC. An active window does not guarantee eligibility. The customer, website, currency, product and minimum quantity must also match.')) ?>
+    </p>
+    <?php if ($block->canManage() || $block->canViewLists()): ?>
+        <p class="kramkit-csp-workbench-actions">
+            <?php if ($block->canViewLists()): ?>
+                <?php
+                $assignment = array_filter(
+                    array_intersect_key($filters, array_flip(['customer_id', 'website_id', 'sku'])),
+                    static fn (string $value): bool => $value !== ''
+                );
+                ?>
+                <a class="action-default" href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/pricelist/index', ['_query' => $assignment])) ?>"><?= $escaper->escapeHtml($assignment ? __('Matching shared price lists') : __('Shared price lists')) ?></a>
+            <?php endif; ?>
+            <?php if ($canManageBulk): ?>
+                <a class="action-default" href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/bulk/index')) ?>"><?= $escaper->escapeHtml(__('Bulk renewals')) ?></a>
+            <?php endif; ?>
+            <?php if ($block->canManage()): ?>
+                <a class="action-default" href="#kramkit-csp-create"><?= $escaper->escapeHtml(__('Create agreement')) ?></a>
+                <a class="action-default" href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/batch/index')) ?>"><?= $escaper->escapeHtml(__('CSV batches')) ?></a>
+            <?php endif; ?>
+        </p>
+    <?php endif; ?>
+
+    <?php if ($block->hasReplacementRequested()): ?>
+        <section class="kramkit-csp-replacement" aria-labelledby="csp-replacement-title">
+            <h2 id="csp-replacement-title"><?= $escaper->escapeHtml(__('Replace an agreement price')) ?></h2>
+            <?php if (!$replacement): ?>
+                <div class="message message-error"><div><?= $escaper->escapeHtml(__('The agreement is unavailable for manual replacement. Refresh the list and select an eligible agreement.')) ?></div></div>
+            <?php else: ?>
+                <p><?= $escaper->escapeHtml(__('Review the previous contract below. Confirmation revokes it and creates its replacement in one transaction without a pricing gap. The website, customer, exact product, currency, minimum quantity, dates and reference remain unchanged. Scheduled windows keep their original start time.')) ?></p>
+                <dl class="kramkit-csp-simulation-summary">
+                    <dt><?= $escaper->escapeHtml(__('Previous agreement')) ?></dt><dd><?= $escaper->escapeHtml(__('#%1', $replacement['agreement_id'])) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Website / currency')) ?></dt><dd><?= $escaper->escapeHtml(__('%1 / %2', $block->getWebsiteLabel((int) $replacement['website_id']), $replacement['currency_code'])) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Customer')) ?></dt><dd><?= $escaper->escapeHtml(__('#%1', $replacement['customer_id'])) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Product')) ?></dt><dd><?= $escaper->escapeHtml(__('%1 (product #%2)', $replacement['sku'], $replacement['product_id'])) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Minimum quantity')) ?></dt><dd><?= $escaper->escapeHtml($block->formatDecimal((string) $replacement['min_qty'])) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Previous price')) ?></dt><dd><?= $escaper->escapeHtml($block->getPriceLabel($replacement)) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Starts at (UTC)')) ?></dt><dd><?= $escaper->escapeHtml($replacement['starts_at'] ?: __('Immediately')) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Ends at (UTC)')) ?></dt><dd><?= $escaper->escapeHtml($replacement['ends_at'] ?: __('No end date')) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Reference')) ?></dt><dd><?= $escaper->escapeHtml($replacement['reference'] ?: '—') ?></dd>
+                </dl>
+                <form class="kramkit-csp-filters" method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/replace')) ?>">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                    <input type="hidden" name="agreement_id" value="<?= $escaper->escapeHtmlAttr((string) $replacement['agreement_id']) ?>"/>
+                    <input type="hidden" name="snapshot" value="<?= $escaper->escapeHtmlAttr($block->getReplacementSnapshot($replacement)) ?>"/>
+                    <div class="admin__field">
+                        <label class="admin__field-label" for="csp-replacement-type"><?= $escaper->escapeHtml(__('New price type')) ?></label>
+                        <select class="admin__control-select" id="csp-replacement-type" name="price_type" required>
+                            <option value="fixed" <?= $replacement['price_type'] === 'fixed' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Fixed unit price')) ?></option>
+                            <option value="percent" <?= $replacement['price_type'] === 'percent' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Percent discount off regular price')) ?></option>
+                        </select>
+                    </div>
+                    <div class="admin__field">
+                        <label class="admin__field-label" for="csp-replacement-value"><?= $escaper->escapeHtml(__('New price value')) ?></label>
+                        <input class="admin__control-text" type="number" min="0.0001" step="0.0001" id="csp-replacement-value" name="price_value" value="<?= $escaper->escapeHtmlAttr((string) $replacement['price_value']) ?>" required/>
+                    </div>
+                    <label class="kramkit-csp-confirm" for="csp-replacement-confirm"><input type="checkbox" id="csp-replacement-confirm" name="confirm" value="1" required/> <?= $escaper->escapeHtml(__('I confirm the immediate atomic replacement and the unchanged contract above.')) ?></label>
+                    <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Confirm replacement')) ?></button>
+                    <a href="<?= $escaper->escapeUrl($block->getPageUrl()) ?>"><?= $escaper->escapeHtml(__('Cancel')) ?></a>
+                </form>
+                <p><?= $escaper->escapeHtml(__('A fixed value is the positive unit price in the agreement currency. A percent value is greater than 0 and less than 100 off regular price. Use up to four decimal places. Validation failure leaves the previous agreement unchanged.')) ?></p>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($block->hasRenewalRequested()): ?>
+        <section class="kramkit-csp-renewal" aria-labelledby="csp-renewal-title">
+            <h2 id="csp-renewal-title"><?= $escaper->escapeHtml(__('Schedule an agreement renewal')) ?></h2>
+            <?php if (!$renewal): ?>
+                <div class="message message-error"><div><?= $escaper->escapeHtml(__('Select an unrevoked agreement with a future end time that is available for manual renewal.')) ?></div></div>
+            <?php else: ?>
+                <?php
+                $agreementId = (int) $renewal['agreement_id'];
+                $review = $block->getRenewalReview($renewal);
+                $terms = $review['terms'] ?? [];
+                $reviewing = $review && $block->isRenewalReviewRequested($review);
+                ?>
+                <p><?= $escaper->escapeHtml(__('The renewal starts at the previous agreement’s exclusive end time.')) ?></p>
+                <dl class="kramkit-csp-simulation-summary">
+                    <dt><?= $escaper->escapeHtml(__('Previous agreement')) ?></dt><dd><?= $escaper->escapeHtml(__('#%1', $agreementId)) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Website / currency')) ?></dt><dd><?= $escaper->escapeHtml(__('%1 / %2', $block->getWebsiteLabel((int) $renewal['website_id']), $renewal['currency_code'])) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Customer')) ?></dt><dd><?= $escaper->escapeHtml(__('#%1', $renewal['customer_id'])) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Product')) ?></dt><dd><?= $escaper->escapeHtml(__('%1 (product #%2)', $renewal['sku'], $renewal['product_id'])) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Minimum quantity')) ?></dt><dd><?= $escaper->escapeHtml($block->formatDecimal((string) $renewal['min_qty'])) ?></dd>
+                </dl>
+                <div class="kramkit-csp-renewal-terms">
+                    <section aria-labelledby="csp-renewal-previous">
+                        <h3 id="csp-renewal-previous"><?= $escaper->escapeHtml(__('Previous terms')) ?></h3>
+                        <dl class="kramkit-csp-simulation-summary">
+                            <dt><?= $escaper->escapeHtml(__('Price')) ?></dt><dd><?= $escaper->escapeHtml($block->getPriceLabel($renewal)) ?></dd>
+                            <dt><?= $escaper->escapeHtml(__('Starts at (UTC)')) ?></dt><dd><?= $escaper->escapeHtml($renewal['starts_at'] ?: __('Immediately')) ?></dd>
+                            <dt><?= $escaper->escapeHtml(__('Ends at (UTC)')) ?></dt><dd><?= $escaper->escapeHtml($renewal['ends_at']) ?></dd>
+                            <dt><?= $escaper->escapeHtml(__('Reference')) ?></dt><dd><?= $escaper->escapeHtml($renewal['reference'] ?? '—') ?></dd>
+                        </dl>
+                    </section>
+                    <section aria-labelledby="csp-renewal-new">
+                        <h3 id="csp-renewal-new"><?= $escaper->escapeHtml(__('Renewal terms')) ?></h3>
+                        <dl class="kramkit-csp-simulation-summary">
+                            <?php if ($reviewing): ?>
+                                <dt><?= $escaper->escapeHtml(__('Price')) ?></dt><dd><?= $escaper->escapeHtml($block->getPriceLabel($terms)) ?></dd>
+                                <dt><?= $escaper->escapeHtml(__('Starts at (UTC)')) ?></dt><dd><?= $escaper->escapeHtml($terms['starts_at']) ?></dd>
+                                <dt><?= $escaper->escapeHtml(__('Ends at (UTC)')) ?></dt><dd><?= $escaper->escapeHtml($terms['ends_at'] ?? __('No end date')) ?></dd>
+                                <dt><?= $escaper->escapeHtml(__('Reference')) ?></dt><dd><?= $escaper->escapeHtml($terms['reference'] ?? '—') ?></dd>
+                            <?php else: ?>
+                                <dt><?= $escaper->escapeHtml(__('Starts at (UTC)')) ?></dt><dd><?= $escaper->escapeHtml($renewal['ends_at']) ?></dd>
+                            <?php endif; ?>
+                        </dl>
+                        <?php if (!$reviewing): ?>
+                            <?php $priceType = $terms['price_type'] ?? $renewal['price_type']; ?>
+                            <form class="kramkit-csp-filters" method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/renew')) ?>">
+                                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                                <input type="hidden" name="agreement_id" value="<?= $escaper->escapeHtmlAttr((string) $agreementId) ?>"/>
+                                <input type="hidden" name="snapshot" value="<?= $escaper->escapeHtmlAttr($block->getRenewalSnapshot($renewal)) ?>"/>
+                                <input type="hidden" name="intent" value="review"/>
+                                <div class="admin__field">
+                                    <label class="admin__field-label" for="csp-renewal-type"><?= $escaper->escapeHtml(__('Price type')) ?></label>
+                                    <select class="admin__control-select" id="csp-renewal-type" name="price_type" required>
+                                        <option value="fixed" <?= $priceType === 'fixed' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Fixed unit price')) ?></option>
+                                        <option value="percent" <?= $priceType === 'percent' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Percent discount off regular price')) ?></option>
+                                    </select>
+                                </div>
+                                <div class="admin__field">
+                                    <label class="admin__field-label" for="csp-renewal-value"><?= $escaper->escapeHtml(__('Price value')) ?></label>
+                                    <input class="admin__control-text" type="number" min="0.0001" step="0.0001" id="csp-renewal-value" name="price_value" value="<?= $escaper->escapeHtmlAttr((string) ($terms['price_value'] ?? $renewal['price_value'])) ?>" required/>
+                                </div>
+                                <div class="admin__field">
+                                    <label class="admin__field-label" for="csp-renewal-end"><?= $escaper->escapeHtml(__('Ends at (UTC)')) ?></label>
+                                    <input class="admin__control-text" type="text" id="csp-renewal-end" name="ends_at" value="<?= $escaper->escapeHtmlAttr($terms['ends_at'] ?? '') ?>" placeholder="YYYY-MM-DD HH:MM:SS" maxlength="19" aria-describedby="csp-renewal-end-note"/>
+                                    <p id="csp-renewal-end-note" class="note"><?= $escaper->escapeHtml(__('Leave blank for no end date.')) ?></p>
+                                </div>
+                                <div class="admin__field">
+                                    <label class="admin__field-label" for="csp-renewal-reference"><?= $escaper->escapeHtml(__('Reference')) ?></label>
+                                    <input class="admin__control-text" type="text" id="csp-renewal-reference" name="reference" value="<?= $escaper->escapeHtmlAttr((string) ($terms ? ($terms['reference'] ?? '') : ($renewal['reference'] ?? ''))) ?>" maxlength="64"/>
+                                </div>
+                                <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Review renewal')) ?></button>
+                                <a href="<?= $escaper->escapeUrl($block->getPageUrl()) ?>"><?= $escaper->escapeHtml(__('Cancel')) ?></a>
+                            </form>
+                        <?php endif; ?>
+                    </section>
+                </div>
+                <?php if ($reviewing): ?>
+                    <?php $estimate = $block->getRenewalPriceEstimate($renewal, $terms); ?>
+                    <?php if ($estimate): ?>
+                        <p><?= $escaper->escapeHtml(__('Estimated agreement unit prices in %1 using today’s regular price of %2 in %3. Previous %4, renewal %5, change %6. Checkout prices may differ.', $renewal['currency_code'], $estimate['regular'], $estimate['store'], $estimate['before'], $estimate['after'], $estimate['difference'])) ?></p>
+                    <?php else: ?>
+                        <p><?= $escaper->escapeHtml(__('An estimated price difference is unavailable for this agreement.')) ?></p>
+                    <?php endif; ?>
+                    <form class="kramkit-csp-filters" method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/renew')) ?>">
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                        <input type="hidden" name="agreement_id" value="<?= $escaper->escapeHtmlAttr((string) $agreementId) ?>"/>
+                        <input type="hidden" name="review_token" value="<?= $escaper->escapeHtmlAttr($review['token']) ?>"/>
+                        <input type="hidden" name="intent" value="confirm"/>
+                        <label class="kramkit-csp-confirm" for="csp-renewal-confirm"><input type="checkbox" id="csp-renewal-confirm" name="confirm" value="1" required/> <?= $escaper->escapeHtml(__('I confirm the reviewed renewal terms and their scheduled start time.')) ?></label>
+                        <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Schedule renewal')) ?></button>
+                        <a href="<?= $escaper->escapeUrl($block->getPageUrl(actionParams: ['renew_id' => $agreementId])) ?>"><?= $escaper->escapeHtml(__('Edit terms')) ?></a>
+                        <a href="<?= $escaper->escapeUrl($block->getPageUrl()) ?>"><?= $escaper->escapeHtml(__('Cancel')) ?></a>
+                    </form>
+                <?php endif; ?>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <details class="kramkit-csp-explain" <?= $simulation ? 'open' : '' ?>>
+        <summary><?= $escaper->escapeHtml(__('Explain a price')) ?></summary>
+        <p><?= $escaper->escapeHtml(__('Simulate a customer and quantity in a store view without changing any data. Cart price rules and tax display are excluded. Results are a simulation, including when customer-specific pricing is disabled.')) ?></p>
+        <form class="kramkit-csp-filters" method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/explain')) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-explain-store"><?= $escaper->escapeHtml(__('Store view')) ?></label>
+                <select class="admin__control-select" id="csp-explain-store" name="store_id" required>
+                    <option value=""><?= $escaper->escapeHtml(__('Select a store view')) ?></option>
+                    <?php foreach ($block->getStoreViews() as $store): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr((string) $store['id']) ?>"><?= $escaper->escapeHtml($store['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-explain-customer"><?= $escaper->escapeHtml(__('Customer ID')) ?></label>
+                <input class="admin__control-text" type="number" min="1" step="1" id="csp-explain-customer" name="customer_id" required/>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-explain-sku"><?= $escaper->escapeHtml(__('Exact SKU')) ?></label>
+                <input class="admin__control-text" type="text" id="csp-explain-sku" name="sku" required/>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-explain-qty"><?= $escaper->escapeHtml(__('Quantity')) ?></label>
+                <input class="admin__control-text" type="number" min="0.0001" step="0.0001" id="csp-explain-qty" name="qty" value="1" required/>
+            </div>
+            <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Simulate price')) ?></button>
+        </form>
+        <?php if ($simulation): ?>
+            <?php $result = $simulation['result']; ?>
+            <div class="message message-notice"><div>
+                <?= $escaper->escapeHtml(__('Simulation for customer #%1, SKU %2, quantity %3, store view #%4.', $simulation['input']['customer_id'], $simulation['input']['sku'], $simulation['input']['qty'], $simulation['input']['store_id'])) ?>
+                <?= $escaper->escapeHtml($result['enabled'] ? __('Customer-specific pricing is enabled for this store view.') : __('Customer-specific pricing is disabled for this store view.')) ?>
+            </div></div>
+            <dl class="kramkit-csp-simulation-summary">
+                <dt><?= $escaper->escapeHtml(__('Currency')) ?></dt><dd><?= $escaper->escapeHtml($result['currency']) ?></dd>
+                <dt><?= $escaper->escapeHtml(__('Regular unit price')) ?></dt><dd><?= $escaper->escapeHtml($block->formatDecimal(number_format((float) $result['regular'], 4, '.', ''))) ?></dd>
+                <dt><?= $escaper->escapeHtml(__('Magento final unit price')) ?></dt><dd><?= $escaper->escapeHtml($block->formatDecimal(number_format((float) $result['native'], 4, '.', ''))) ?></dd>
+                <dt><?= $escaper->escapeHtml(__('Simulated unit price')) ?></dt><dd><strong><?= $escaper->escapeHtml($block->formatDecimal(number_format((float) $result['price'], 4, '.', ''))) ?></strong></dd>
+                <dt><?= $escaper->escapeHtml(__('Selected agreement')) ?></dt><dd><?= $escaper->escapeHtml($result['agreement_id'] ? __('#%1', $result['agreement_id']) : __('None. Magento final price wins.')) ?></dd>
+                <?php if (isset($result['price_list_id']) && $block->canViewLists()): ?>
+                    <dt><?= $escaper->escapeHtml(__('Price list revision')) ?></dt>
+                    <dd><a href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/pricelist/index', ['list_id' => $result['price_list_id']])) ?>"><?= $escaper->escapeHtml(__('#%1', $result['price_list_id'])) ?></a></dd>
+                <?php endif; ?>
+            </dl>
+            <?php if ($result['candidates']): ?>
+                <table class="data-grid kramkit-csp-candidates">
+                    <caption><?= $escaper->escapeHtml(__('Simulated agreement candidates')) ?></caption>
+                    <thead><tr><th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Agreement ID')) ?></th><th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Status')) ?></th><th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Amount / minimum quantity')) ?></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($result['candidates'] as $agreementId => $candidate): ?>
+                        <tr>
+                            <td><?= $escaper->escapeHtml((string) $agreementId) ?></td>
+                            <td><?= $escaper->escapeHtml($block->getCandidateStatusLabel((string) $candidate['status'])) ?></td>
+                            <td>
+                                <?php if (isset($candidate['amount'])): ?><?= $escaper->escapeHtml(__('%1 %2', $result['currency'], $block->formatDecimal(number_format((float) $candidate['amount'], 4, '.', '')))) ?><?php endif; ?>
+                                <?php if (isset($candidate['min_qty'])): ?><?= $escaper->escapeHtml(__('Minimum quantity: %1', $block->formatDecimal((string) $candidate['min_qty']))) ?><?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php else: ?>
+                <p><?= $escaper->escapeHtml(__('No agreement candidates were found for this simulation.')) ?></p>
+            <?php endif; ?>
+        <?php endif; ?>
+    </details>
+
+    <section aria-labelledby="kramkit-csp-list-title">
+        <h2 id="kramkit-csp-list-title"><?= $escaper->escapeHtml(__('Pricing agreements')) ?></h2>
+        <form class="kramkit-csp-filters" method="get" action="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>">
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-filter-agreement"><?= $escaper->escapeHtml(__('Agreement ID')) ?></label>
+                <input class="admin__control-text" type="number" min="1" step="1" id="csp-filter-agreement" name="agreement_id" value="<?= $escaper->escapeHtmlAttr($filters['agreement_id']) ?>"/>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-filter-website"><?= $escaper->escapeHtml(__('Website')) ?></label>
+                <select class="admin__control-select" id="csp-filter-website" name="website_id">
+                    <option value=""><?= $escaper->escapeHtml(__('All websites')) ?></option>
+                    <?php foreach ($websites as $website): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr((string) $website['id']) ?>" <?= (string) $website['id'] === $filters['website_id'] ? 'selected' : '' ?>><?= $escaper->escapeHtml($block->getWebsiteLabel($website['id'])) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-filter-customer"><?= $escaper->escapeHtml(__('Customer ID')) ?></label>
+                <input class="admin__control-text" type="number" min="1" step="1" id="csp-filter-customer" name="customer_id" value="<?= $escaper->escapeHtmlAttr($filters['customer_id']) ?>"/>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-filter-sku"><?= $escaper->escapeHtml(__('Exact SKU')) ?></label>
+                <input class="admin__control-text" type="text" id="csp-filter-sku" name="sku" value="<?= $escaper->escapeHtmlAttr($filters['sku']) ?>"/>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-filter-status"><?= $escaper->escapeHtml(__('Status')) ?></label>
+                <select class="admin__control-select" id="csp-filter-status" name="agreement_status">
+                    <option value=""><?= $escaper->escapeHtml(__('Any status')) ?></option>
+                    <optgroup label="<?= $escaper->escapeHtmlAttr(__('Agreement window')) ?>">
+                        <?php foreach ([
+                            'current' => __('Active window'), 'scheduled' => __('Scheduled'),
+                            'expired' => __('Expired'), 'revoked' => __('Revoked')
+                        ] as $status => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($status) ?>" <?= $selectedStatus === $status ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                    <optgroup label="<?= $escaper->escapeHtmlAttr(__('Upcoming expiry (UTC)')) ?>">
+                        <?php foreach (['7', '30', '90'] as $days): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr('expires_' . $days) ?>" <?= $selectedStatus === 'expires_' . $days ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Active and ending within %1 days', $days)) ?></option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                </select>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-filter-ownership"><?= $escaper->escapeHtml(__('Ownership')) ?></label>
+                <select class="admin__control-select" id="csp-filter-ownership" name="agreement_ownership">
+                    <option value=""><?= $escaper->escapeHtml(__('Any ownership')) ?></option>
+                    <option value="manual" <?= $filters['agreement_ownership'] === 'manual' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Manual')) ?></option>
+                    <option value="external" <?= $filters['agreement_ownership'] === 'external' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Externally managed')) ?></option>
+                </select>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-filter-limit"><?= $escaper->escapeHtml(__('Per page')) ?></label>
+                <select class="admin__control-select" id="csp-filter-limit" name="limit">
+                    <?php foreach ([25, 50] as $limit): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr((string) $limit) ?>" <?= $block->getPageSize() === $limit ? 'selected' : '' ?>><?= $escaper->escapeHtml((string) $limit) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="kramkit-csp-filter-actions">
+                <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>"><?= $escaper->escapeHtml(__('Reset filters')) ?></a>
+            </div>
+        </form>
+        <?php if ($block->hasInvalidFilters()): ?>
+            <div class="message message-error"><div><?= $escaper->escapeHtml(__('Enter positive whole numbers for IDs, choose one status or upcoming expiry window, and select valid ownership.')) ?></div></div>
+        <?php elseif ($block->hasLoadFailed()): ?>
+            <div class="message message-error"><div><?= $escaper->escapeHtml(__('Agreements could not be loaded. Refresh the page or check the application logs.')) ?></div></div>
+        <?php else: ?>
+            <p><?= $escaper->escapeHtml(str_starts_with($selectedStatus, 'expires_')
+                ? __('Soonest expiry first.')
+                : __('Newest agreements first. Records remain available after revocation for audit purposes.')) ?></p>
+            <?php $renewableRows = $canManageBulk ? array_filter($rows, $block->canRenew(...)) : []; ?>
+            <?php if ($renewableRows): ?>
+                <form class="kramkit-csp-workbench-actions" id="csp-workbench-renew-selected" method="post" action="<?= $escaper->escapeUrl($block->getUrl('customerpricing/bulk/start')) ?>">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                    <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Renew selected')) ?></button>
+                </form>
+            <?php endif; ?>
+            <div class="kramkit-csp-table-scroll">
+                <table class="data-grid">
+                    <caption class="abs-visually-hidden"><?= $escaper->escapeHtml(__('Customer-specific pricing agreements')) ?></caption>
+                    <thead>
+                        <tr>
+                            <?php foreach ([__('ID'), __('Customer / product'), __('Website / currency'), __('Price'), __('Minimum quantity'), __('Window (UTC)'), __('Status'), __('Reference'), __('Audit (UTC)')] as $heading): ?>
+                                <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                            <?php endforeach; ?>
+                            <?php if ($block->canManage()): ?><th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Action')) ?></th><?php endif; ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!$rows): ?>
+                            <tr><td class="empty-text" colspan="<?= $block->canManage() ? '10' : '9' ?>"><?= $escaper->escapeHtml(__('No agreements match these filters.')) ?></td></tr>
+                        <?php endif; ?>
+                        <?php foreach ($rows as $index => $row): ?>
+                            <tr>
+                                <td>
+                                    <?php if (isset($renewableRows[$index])): ?>
+                                        <input type="checkbox" form="csp-workbench-renew-selected" name="agreement_ids[]"
+                                               value="<?= $escaper->escapeHtmlAttr((string) $row['agreement_id']) ?>"
+                                               aria-label="<?= $escaper->escapeHtmlAttr(__('Select agreement #%1 for renewal', $row['agreement_id'])) ?>"/>
+                                    <?php endif; ?>
+                                    <?= $escaper->escapeHtml((string) $row['agreement_id']) ?>
+                                </td>
+                                <td>
+                                    <strong><?= $escaper->escapeHtml(__('Customer #%1', $row['customer_id'])) ?></strong><br/>
+                                    <?= $escaper->escapeHtml($row['sku']) ?><br/>
+                                    <small><?= $escaper->escapeHtml(__('Product #%1', $row['product_id'])) ?></small>
+                                </td>
+                                <td><?= $escaper->escapeHtml($block->getWebsiteLabel((int) $row['website_id'])) ?><br/><small><?= $escaper->escapeHtml(__('Agreement currency: %1', $row['currency_code'])) ?></small></td>
+                                <td><?= $escaper->escapeHtml($block->getPriceLabel($row)) ?></td>
+                                <td><?= $escaper->escapeHtml($block->formatDecimal((string) $row['min_qty'])) ?></td>
+                                <td>
+                                    <?= $escaper->escapeHtml(__('From: %1', $row['starts_at'] ?: __('Immediately'))) ?><br/>
+                                    <?= $escaper->escapeHtml(__('Until: %1', $row['ends_at'] ?: __('No end date'))) ?>
+                                </td>
+                                <td>
+                                    <span class="kramkit-csp-status kramkit-csp-status-<?= $escaper->escapeHtmlAttr($block->getStatus($row)) ?>"><?= $escaper->escapeHtml($block->getStatusLabel($row)) ?></span>
+                                    <?php if ($block->isExternallyManaged($row)): ?>
+                                        <br/><small><?= $escaper->escapeHtml(__('Managed by %1', $row['external_source'])) ?></small>
+                                        <?php if (isset($row['external_id'], $row['external_revision'])): ?>
+                                            <br/><small><?= $escaper->escapeHtml(__('Key %1, revision %2', $row['external_id'], $row['external_revision'])) ?></small>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="kramkit-csp-reference"><?= $escaper->escapeHtml($row['reference'] ?: '—') ?>
+                                    <?php if (!empty($row['batch_id'])): ?><br/><small><?= $escaper->escapeHtml(__('Import batch %1', $row['batch_id'])) ?></small><?php endif; ?>
+                                </td>
+                                <td>
+                                    <?= $escaper->escapeHtml(__('Created: %1', $row['created_at'])) ?><br/>
+                                    <?= $escaper->escapeHtml($block->isExternallyManaged($row) ? __('External sync') : $block->getActorLabel((int) $row['created_by'])) ?>
+                                    <?php if (!empty($row['replaces_id'])): ?>
+                                        <br/><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['agreement_id' => (int) $row['replaces_id']])) ?>"><?= $escaper->escapeHtml(__('Replaces #%1', $row['replaces_id'])) ?></a>
+                                    <?php endif; ?>
+                                    <?php if (!empty($row['renews_id'])): ?>
+                                        <br/><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['agreement_id' => (int) $row['renews_id']])) ?>"><?= $escaper->escapeHtml(__('Renews #%1', $row['renews_id'])) ?></a>
+                                    <?php endif; ?>
+                                    <?php if (!empty($row['current_successor_id'])): ?>
+                                        <br/><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['agreement_id' => (int) $row['current_successor_id']])) ?>"><?= $escaper->escapeHtml(__('Renewal #%1', $row['current_successor_id'])) ?></a>
+                                    <?php endif; ?>
+                                    <?php if (!empty($row['revoked_at'])): ?>
+                                        <br/><?= $escaper->escapeHtml(__('Revoked: %1', $row['revoked_at'])) ?><br/>
+                                        <?= $escaper->escapeHtml($block->isExternallyManaged($row) ? __('External sync') : $block->getActorLabel((int) $row['revoked_by'])) ?>
+                                    <?php endif; ?>
+                                </td>
+                                <?php if ($block->canManage()): ?>
+                                    <td>
+                                        <?php if ($block->isExternallyManaged($row)): ?>
+                                            <?= $escaper->escapeHtml(__('Read only')) ?>
+                                        <?php elseif (empty($row['revoked_at'])): ?>
+                                            <?php if ($block->canRenew($row)): ?><p><a href="<?= $escaper->escapeUrl($block->getPageUrl(actionParams: ['renew_id' => (int) $row['agreement_id']])) ?>"><?= $escaper->escapeHtml(__('Schedule renewal')) ?></a></p><?php endif; ?>
+                                            <?php if ($block->getStatus($row) !== 'expired'): ?><p><a href="<?= $escaper->escapeUrl($block->getPageUrl(actionParams: ['replace_id' => (int) $row['agreement_id']])) ?>"><?= $escaper->escapeHtml(__('Replace price')) ?></a></p><?php endif; ?>
+                                            <form class="kramkit-csp-revoke" method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/revoke')) ?>">
+                                                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                                                <input type="hidden" name="agreement_id" value="<?= $escaper->escapeHtmlAttr((string) $row['agreement_id']) ?>"/>
+                                                <label for="csp-revoke-<?= $escaper->escapeHtmlAttr((string) $row['agreement_id']) ?>">
+                                                    <input type="checkbox" id="csp-revoke-<?= $escaper->escapeHtmlAttr((string) $row['agreement_id']) ?>" required/>
+                                                    <?= $escaper->escapeHtml(__('Confirm revoke')) ?>
+                                                </label>
+                                                <button class="action-default" type="submit" title="<?= $escaper->escapeHtmlAttr(__('Revoke agreement #%1', $row['agreement_id'])) ?>"><?= $escaper->escapeHtml(__('Revoke')) ?></button>
+                                            </form>
+                                        <?php else: ?>
+                                            <?= $escaper->escapeHtml(__('Revoked')) ?>
+                                        <?php endif; ?>
+                                    </td>
+                                <?php endif; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <nav class="kramkit-csp-pagination" aria-label="<?= $escaper->escapeHtmlAttr(__('Agreement pages')) ?>">
+                <?php if ($block->getPageNumber() > 1): ?><a class="action-default" href="<?= $escaper->escapeUrl($block->getPageUrl($block->getPageNumber() - 1)) ?>"><?= $escaper->escapeHtml(__('Previous')) ?></a><?php endif; ?>
+                <span><?= $escaper->escapeHtml(__('Page %1 · %2 shown', $block->getPageNumber(), count($rows))) ?></span>
+                <?php if ($block->hasNextPage()): ?><a class="action-default" href="<?= $escaper->escapeUrl($block->getPageUrl($block->getPageNumber() + 1)) ?>"><?= $escaper->escapeHtml(__('Next')) ?></a><?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    </section>
+
+    <?php if ($block->canManage()): ?>
+        <section id="kramkit-csp-create" aria-labelledby="kramkit-csp-create-title">
+            <h2 id="kramkit-csp-create-title"><?= $escaper->escapeHtml(__('Create agreement')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Agreements are immutable. Use Replace price in the list to replace a price atomically while preserving its contract. New agreements at the same minimum quantity cannot overlap. Revocation is immediate and cannot be undone.')) ?></p>
+            <form class="form-inline kramkit-csp-create-form" method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/create')) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                <fieldset class="admin__fieldset">
+                    <legend class="admin__legend"><span><?= $escaper->escapeHtml(__('Customer and product')) ?></span></legend>
+                    <div class="admin__field _required">
+                        <label class="admin__field-label" for="csp-website"><span><?= $escaper->escapeHtml(__('Website / base currency')) ?></span></label>
+                        <div class="admin__field-control">
+                            <select class="admin__control-select" id="csp-website" name="website_id" required>
+                                <option value=""><?= $escaper->escapeHtml(__('Select a website')) ?></option>
+                                <?php foreach ($websites as $website): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($website['id'] . ':' . $website['currency']) ?>" <?= $website['id'] . ':' . $website['currency'] === $block->getFormValue('website_id') ? 'selected' : '' ?>><?= $escaper->escapeHtml($block->getWebsiteLabel($website['id'])) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <p class="note"><?= $escaper->escapeHtml(__('The agreement uses the selected website base currency. Currency is assigned on the server.')) ?></p>
+                        </div>
+                    </div>
+                    <div class="admin__field _required">
+                        <label class="admin__field-label" for="csp-customer"><span><?= $escaper->escapeHtml(__('Customer ID')) ?></span></label>
+                        <div class="admin__field-control"><input class="admin__control-text" type="number" min="1" step="1" id="csp-customer" name="customer_id" value="<?= $escaper->escapeHtmlAttr($block->getFormValue('customer_id')) ?>" required/><p class="note"><?= $escaper->escapeHtml(__('Use the customer ID from Customers > All Customers. The customer must be eligible for this website.')) ?></p></div>
+                    </div>
+                    <div class="admin__field _required">
+                        <label class="admin__field-label" for="csp-sku"><span><?= $escaper->escapeHtml(__('Product SKU')) ?></span></label>
+                        <div class="admin__field-control"><input class="admin__control-text" type="text" id="csp-sku" name="sku" value="<?= $escaper->escapeHtmlAttr($block->getFormValue('sku')) ?>" required/><p class="note"><?= $escaper->escapeHtml(__('Enter the exact simple or virtual SKU assigned to the website. A simple child SKU of a configurable product is supported. The product must have no customizable options.')) ?></p></div>
+                    </div>
+                </fieldset>
+                <fieldset class="admin__fieldset">
+                    <legend class="admin__legend"><span><?= $escaper->escapeHtml(__('Price and eligibility')) ?></span></legend>
+                    <div class="admin__field _required">
+                        <label class="admin__field-label" for="csp-min-qty"><span><?= $escaper->escapeHtml(__('Minimum quantity')) ?></span></label>
+                        <div class="admin__field-control"><input class="admin__control-text" type="number" min="0.0001" step="0.0001" id="csp-min-qty" name="min_qty" value="<?= $escaper->escapeHtmlAttr($block->getFormValue('min_qty', '1')) ?>" required/><p class="note"><?= $escaper->escapeHtml(__('A positive quantity with up to four decimal places.')) ?></p></div>
+                    </div>
+                    <div class="admin__field _required">
+                        <label class="admin__field-label" for="csp-price-type"><span><?= $escaper->escapeHtml(__('Price type')) ?></span></label>
+                        <div class="admin__field-control">
+                            <select class="admin__control-select" id="csp-price-type" name="price_type" required>
+                                <option value="fixed" <?= $block->getFormValue('price_type', 'fixed') === 'fixed' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Fixed unit price')) ?></option>
+                                <option value="percent" <?= $block->getFormValue('price_type') === 'percent' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Percent discount off regular price')) ?></option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="admin__field _required">
+                        <label class="admin__field-label" for="csp-price-value"><span><?= $escaper->escapeHtml(__('Price value')) ?></span></label>
+                        <div class="admin__field-control"><input class="admin__control-text" type="number" min="0.0001" step="0.0001" id="csp-price-value" name="price_value" value="<?= $escaper->escapeHtmlAttr($block->getFormValue('price_value')) ?>" required/><p class="note"><?= $escaper->escapeHtml(__('For fixed price, enter a positive unit price in the website base currency. For percent discount, enter a value greater than 0 and less than 100, such as 15 for 15% off regular price. Up to four decimal places.')) ?></p></div>
+                    </div>
+                    <div class="admin__field">
+                        <label class="admin__field-label" for="csp-start"><span><?= $escaper->escapeHtml(__('Starts at (UTC)')) ?></span></label>
+                        <div class="admin__field-control"><input class="admin__control-text" type="text" id="csp-start" name="starts_at" value="<?= $escaper->escapeHtmlAttr($block->getFormValue('starts_at')) ?>" placeholder="YYYY-MM-DD HH:MM:SS" maxlength="19"/><p class="note"><?= $escaper->escapeHtml(__('Optional. Enter YYYY-MM-DD HH:MM:SS in UTC. The start time is inclusive. Leave blank to start immediately.')) ?></p></div>
+                    </div>
+                    <div class="admin__field">
+                        <label class="admin__field-label" for="csp-end"><span><?= $escaper->escapeHtml(__('Ends at (UTC)')) ?></span></label>
+                        <div class="admin__field-control"><input class="admin__control-text" type="text" id="csp-end" name="ends_at" value="<?= $escaper->escapeHtmlAttr($block->getFormValue('ends_at')) ?>" placeholder="YYYY-MM-DD HH:MM:SS" maxlength="19"/><p class="note"><?= $escaper->escapeHtml(__('Optional. Enter YYYY-MM-DD HH:MM:SS in UTC. The end time is exclusive. Leave blank for no end date.')) ?></p></div>
+                    </div>
+                    <div class="admin__field">
+                        <label class="admin__field-label" for="csp-reference"><span><?= $escaper->escapeHtml(__('Reference')) ?></span></label>
+                        <div class="admin__field-control"><input class="admin__control-text" type="text" id="csp-reference" name="reference" value="<?= $escaper->escapeHtmlAttr($block->getFormValue('reference')) ?>" maxlength="64"/><p class="note"><?= $escaper->escapeHtml(__('Optional internal reference, up to 64 characters.')) ?></p></div>
+                    </div>
+                    <div class="admin__field"><div class="admin__field-control"><button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Create agreement')) ?></button></div></div>
+                </fieldset>
+            </form>
+        </section>
+    <?php else: ?>
+        <p class="message message-notice"><?= $escaper->escapeHtml(__('Your role can view agreements. Ask an administrator for Create and Revoke Customer-Specific Pricing permission to manage them.')) ?></p>
+    <?php endif; ?>
+</div>

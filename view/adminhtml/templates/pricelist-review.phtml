@@ -1,0 +1,487 @@
+<?php
+declare(strict_types=1);
+
+use KramKit\CustomerSpecificPricing\Controller\Adminhtml\Pricelist\Forecast;
+
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \KramKit\CustomerSpecificPricing\Block\Adminhtml\PriceList $screen */
+$screen = $block->getParentBlock();
+$detail = $screen->getDetail();
+?>
+<?php if ($detail === null): ?>
+    <div class="message message-error"><div><?= $escaper->escapeHtml($screen->getError()) ?></div></div>
+<?php else: ?>
+    <?php
+    $route = 'customerpricing/pricelist/index';
+    $listId = (int) $detail['list_id'];
+    $status = $detail['status'];
+    $changes = $detail['changes'];
+    $currency = $detail['currency_code'];
+    $isAuthor = $screen->isSubmittingAdmin($detail);
+    ?>
+    <section aria-labelledby="price-list-review-heading">
+        <div class="kramkit-price-lists-review-title">
+            <div>
+                <h2 id="price-list-review-heading"><?= $escaper->escapeHtml($detail['name']) ?></h2>
+                <p><code><?= $escaper->escapeHtml($detail['code']) ?></code>
+                    <?= $escaper->escapeHtml(__('Revision %1 (ID #%2)', $detail['revision'], $listId)) ?>
+                    <span class="kramkit-price-lists-status" data-status="<?= $escaper->escapeHtmlAttr($status) ?>"><?= $escaper->escapeHtml($screen->getStatus($status)) ?></span>
+                </p>
+            </div>
+            <?php if ($status === 'active' && $screen->canSubmit()): ?>
+                <a class="action-primary" href="<?= $escaper->escapeUrl($screen->getUrl($route, ['revise_id' => $listId])) ?>"><?= $escaper->escapeHtml(__('Prepare next revision')) ?></a>
+            <?php endif; ?>
+        </div>
+        <dl class="kramkit-price-lists-meta">
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Website and currency')) ?></dt>
+                <dd><?= $escaper->escapeHtml(__('%1 (%2)', $screen->getWebsiteName((int) $detail['website_id']), $currency)) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Submitted (UTC)')) ?></dt>
+                <dd><?= $escaper->escapeHtml(__('%1 by Admin #%2', $detail['created_at'], $detail['created_by'])) ?></dd>
+            </div>
+            <?php if (!empty($detail['reviewed_at'])): ?>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Reviewed (UTC)')) ?></dt>
+                    <dd><?= $escaper->escapeHtml(__('%1 by Admin #%2', $detail['reviewed_at'], $detail['reviewed_by'])) ?></dd>
+                </div>
+            <?php endif; ?>
+            <?php if (!empty($detail['retired_at'])): ?>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Retired (UTC)')) ?></dt>
+                    <dd><?= $escaper->escapeHtml(__('%1 by Admin #%2', $detail['retired_at'], $detail['retired_by'])) ?></dd>
+                </div>
+            <?php endif; ?>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Submitted scope')) ?></dt>
+                <dd><?= $escaper->escapeHtml(__('%1 customers, %2 price rows', $detail['member_count'], $detail['row_count'])) ?></dd>
+            </div>
+        </dl>
+        <nav class="kramkit-price-lists-related" aria-label="<?= $escaper->escapeHtmlAttr(__('Related price list revisions')) ?>">
+            <?php if ((int) $detail['previous_id'] > 0): ?>
+                <a href="<?= $escaper->escapeUrl($screen->getUrl($route, ['list_id' => $detail['previous_id']])) ?>"><?= $escaper->escapeHtml(__('Open previous revision #%1', $detail['previous_id'])) ?></a>
+            <?php endif; ?>
+            <a href="<?= $escaper->escapeUrl($screen->getUrl($route, ['website_id' => $detail['website_id'], 'code' => $detail['code']])) ?>"><?= $escaper->escapeHtml(__('View all revisions of this list')) ?></a>
+        </nav>
+    </section>
+
+    <section class="kramkit-price-lists-section" aria-labelledby="price-list-impact-heading">
+        <h3 id="price-list-impact-heading"><?= $escaper->escapeHtml(__('Changes from the previous active revision')) ?></h3>
+        <?php if ((int) $detail['previous_id'] === 0): ?>
+            <p><?= $escaper->escapeHtml(__('This revision was submitted without an active predecessor.')) ?></p>
+        <?php endif; ?>
+        <dl class="kramkit-price-lists-meta">
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Customer assignments')) ?></dt>
+                <dd><?= $escaper->escapeHtml(__('%1 added, %2 removed', count($changes['added_customers']), count($changes['removed_customers']))) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Price rows')) ?></dt>
+                <dd><?= $escaper->escapeHtml(__('%1 added, %2 changed, %3 removed', $changes['added_rows'], $changes['changed_rows'], $changes['removed_rows'])) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Price rows with a possible increase')) ?></dt>
+                <dd><?= $escaper->escapeHtml((string) $changes['higher_rows']) ?></dd>
+            </div>
+        </dl>
+        <?php if ($changes['added_customers'] || $changes['removed_customers']): ?>
+            <details class="kramkit-price-lists-disclosure">
+                <summary><?= $escaper->escapeHtml(__('View customer assignment changes')) ?></summary>
+                <dl class="kramkit-price-lists-meta">
+                    <?php if ($changes['added_customers']): ?>
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Added customer IDs')) ?></dt>
+                            <dd><?= $escaper->escapeHtml(implode(', ', $changes['added_customers'])) ?></dd>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($changes['removed_customers']): ?>
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Removed customer IDs')) ?></dt>
+                            <dd><?= $escaper->escapeHtml(implode(', ', $changes['removed_customers'])) ?></dd>
+                        </div>
+                    <?php endif; ?>
+                </dl>
+            </details>
+        <?php endif; ?>
+        <?php if ($changes['details']): ?>
+            <details class="kramkit-price-lists-disclosure">
+                <summary><?= $escaper->escapeHtml(__('View price row changes')) ?></summary>
+                <div class="kramkit-price-lists-scroll">
+                    <table class="data-grid">
+                        <caption class="abs-visually-hidden"><?= $escaper->escapeHtml(__('Price row changes compared with the previous active revision')) ?></caption>
+                        <thead>
+                            <tr>
+                                <?php foreach ([__('Original SKU'), __('Minimum quantity'), __('Starts (UTC)'), __('Change'), __('Previous terms'), __('Revision terms')] as $column): ?>
+                                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($column) ?></th>
+                                <?php endforeach; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($changes['details'] as $change): ?>
+                                <tr>
+                                    <th scope="row"><code><?= $escaper->escapeHtml($change['sku']) ?></code></th>
+                                    <td><?= $escaper->escapeHtml($change['min_qty']) ?></td>
+                                    <td><?= $escaper->escapeHtml($change['starts_at'] ?? __('Any time')) ?></td>
+                                    <td>
+                                        <?= $escaper->escapeHtml($screen->getChangeLabel($change['kind'])) ?>
+                                        <?php if ($change['risk']): ?>
+                                            <small class="kramkit-price-lists-risk"><?= $escaper->escapeHtml(__('Possible increase')) ?></small>
+                                        <?php endif; ?>
+                                    </td>
+                                    <?php foreach (['before', 'after'] as $side): ?>
+                                        <td>
+                                            <?php if ($terms = $change[$side]): ?>
+                                                <?= $escaper->escapeHtml($screen->getPrice($terms, $currency)) ?>
+                                                <small class="kramkit-price-lists-subtitle"><?= $escaper->escapeHtml($terms['ends_at'] === null
+                                                    ? __('No end date') : __('Ends %1 UTC', $terms['ends_at'])) ?></small>
+                                                <?php if (!empty($terms['reference'])): ?>
+                                                    <small class="kramkit-price-lists-subtitle"><?= $escaper->escapeHtml($terms['reference']) ?></small>
+                                                <?php endif; ?>
+                                            <?php else: ?>
+                                                <?= $escaper->escapeHtml(__('No row')) ?>
+                                            <?php endif; ?>
+                                        </td>
+                                    <?php endforeach; ?>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        <?php endif; ?>
+    </section>
+
+    <?php if ($screen->canSimulate($detail)): ?>
+        <?php
+        $impact = $screen->getImpact($detail);
+        $input = $impact['input'] ?? [];
+        $result = $impact['result'] ?? null;
+        $storeOptions = $screen->getImpactStores((int) $detail['website_id']);
+        ?>
+        <section class="kramkit-price-lists-section" aria-labelledby="price-list-simulation-heading">
+            <h3 id="price-list-simulation-heading"><?= $escaper->escapeHtml(__('Simulate price changes')) ?></h3>
+            <p id="price-list-simulation-hint"><?= $escaper->escapeHtml(__('Compare current pricing with publication now. Use a customer ID and exact SKU from the current or pending revision. Amounts are unit prices in the website base currency before tax and cart rules.')) ?></p>
+            <form class="kramkit-price-lists-filters" method="post" aria-describedby="price-list-simulation-hint"
+                  action="<?= $escaper->escapeUrl($screen->getUrl('customerpricing/pricelist/simulate', ['_fragment' => 'price-list-simulation-heading'])) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($screen->getFormKey()) ?>"/>
+                <input type="hidden" name="list_id" value="<?= $escaper->escapeHtmlAttr((string) $listId) ?>"/>
+                <input type="hidden" name="snapshot" value="<?= $escaper->escapeHtmlAttr($detail['snapshot']) ?>"/>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-simulation-store"><?= $escaper->escapeHtml(__('Store view')) ?></label>
+                    <select class="admin__control-select" id="price-list-simulation-store" name="store_id" required>
+                        <option value=""><?= $escaper->escapeHtml(__('Select a store view')) ?></option>
+                        <?php foreach ($storeOptions as $storeId => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr((string) $storeId) ?>" <?= $storeId === ($input['store_id'] ?? null) ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-simulation-customer"><?= $escaper->escapeHtml(__('Customer ID')) ?></label>
+                    <input class="admin__control-text" id="price-list-simulation-customer" name="customer_id" type="text"
+                           inputmode="numeric" maxlength="10" value="<?= $escaper->escapeHtmlAttr((string) ($input['customer_id'] ?? '')) ?>" required/>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-simulation-sku"><?= $escaper->escapeHtml(__('Exact SKU')) ?></label>
+                    <input class="admin__control-text" id="price-list-simulation-sku" name="sku" type="text"
+                           value="<?= $escaper->escapeHtmlAttr($input['sku'] ?? '') ?>" required/>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-simulation-qty"><?= $escaper->escapeHtml(__('Quantity')) ?></label>
+                    <input class="admin__control-text" id="price-list-simulation-qty" name="qty" type="text" inputmode="decimal"
+                           maxlength="13" value="<?= $escaper->escapeHtmlAttr($input['qty'] ?? '1') ?>" required/>
+                </div>
+                <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Simulate prices')) ?></button>
+            </form>
+            <?php if ($result !== null): ?>
+                <div class="kramkit-price-lists-simulation-result">
+                    <p><?= $escaper->escapeHtml(__('Store view #%1, customer #%2, SKU %3, quantity %4. Evaluated at %5 UTC.', $input['store_id'], $input['customer_id'], $input['sku'], $input['qty'], $result['evaluated_at'])) ?></p>
+                    <?php if (!$result['enabled']): ?>
+                        <div class="message message-notice"><div><?= $escaper->escapeHtml(__('Customer-specific pricing is disabled for this store view. The comparison assumes it is enabled.')) ?></div></div>
+                    <?php endif; ?>
+                    <dl class="kramkit-price-lists-meta">
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Before publication')) ?></dt>
+                            <dd><strong><?= $escaper->escapeHtml($screen->getImpactAmount($result['currency'], $result['before']['price'])) ?></strong>
+                                <span class="kramkit-price-lists-subtitle"><?= $escaper->escapeHtml($screen->getImpactSource($result['before']['source'])) ?></span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('After publication')) ?></dt>
+                            <dd><strong><?= $escaper->escapeHtml($screen->getImpactAmount($result['currency'], $result['after']['price'])) ?></strong>
+                                <span class="kramkit-price-lists-subtitle"><?= $escaper->escapeHtml($screen->getImpactSource($result['after']['source'])) ?></span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Price change per unit')) ?></dt>
+                            <dd><strong><?= $escaper->escapeHtml($screen->getImpactAmount($result['currency'], $result['difference'], true)) ?></strong></dd>
+                        </div>
+                    </dl>
+                </div>
+            <?php endif; ?>
+        </section>
+
+        <?php
+        $forecast = $screen->getForecast($detail);
+        $forecastInput = $forecast['input'] ?? [];
+        $forecastResult = $forecast['result'] ?? null;
+        $modes = ['sample' => __('Sample demand')];
+        if ($screen->canForecastOrders()) {
+            $modes['history'] = __('Recent orders');
+        }
+        ?>
+        <section class="kramkit-price-lists-section" aria-labelledby="price-list-demand-heading">
+            <h3 id="price-list-demand-heading"><?= $escaper->escapeHtml(__('Demand impact')) ?></h3>
+            <p><?= $escaper->escapeHtml(__('Compare the same quantities before and after publication using today’s catalog and agreement terms. Amounts use the website base currency before tax and cart discounts. Shipping and refunds are excluded.')) ?></p>
+            <div class="kramkit-price-lists-forecast-forms">
+                <?php foreach ($modes as $mode => $label): ?>
+                    <?php
+                    $fieldId = 'price-list-demand-' . $mode;
+                    $formInput = ($forecastInput['mode'] ?? null) === $mode ? $forecastInput : [];
+                    ?>
+                    <form method="post" aria-labelledby="<?= $escaper->escapeHtmlAttr($fieldId . '-heading') ?>"
+                          action="<?= $escaper->escapeUrl($screen->getUrl('customerpricing/pricelist/forecast', ['_fragment' => 'price-list-demand-heading'])) ?>">
+                        <h4 id="<?= $escaper->escapeHtmlAttr($fieldId . '-heading') ?>"><?= $escaper->escapeHtml($label) ?></h4>
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($screen->getFormKey()) ?>"/>
+                        <input type="hidden" name="list_id" value="<?= $escaper->escapeHtmlAttr((string) $listId) ?>"/>
+                        <input type="hidden" name="snapshot" value="<?= $escaper->escapeHtmlAttr($detail['snapshot']) ?>"/>
+                        <input type="hidden" name="mode" value="<?= $escaper->escapeHtmlAttr($mode) ?>"/>
+                        <div class="admin__field">
+                            <label class="admin__field-label" for="<?= $escaper->escapeHtmlAttr($fieldId . '-store') ?>"><?= $escaper->escapeHtml(__('Store view')) ?></label>
+                            <select class="admin__control-select" id="<?= $escaper->escapeHtmlAttr($fieldId . '-store') ?>" name="store_id" required>
+                                <option value=""><?= $escaper->escapeHtml(__('Select a store view')) ?></option>
+                                <?php foreach ($storeOptions as $storeId => $storeLabel): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr((string) $storeId) ?>" <?= $storeId === ($formInput['store_id'] ?? null) ? 'selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($storeLabel) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <?php if ($mode === 'sample'): ?>
+                            <div class="admin__field">
+                                <label class="admin__field-label" for="price-list-demand-csv"><?= $escaper->escapeHtml(__('Demand CSV')) ?></label>
+                                <p id="price-list-demand-csv-hint"><?= $escaper->escapeHtml(__('Use the header below and up to 100 rows with customer IDs and exact SKUs from either revision. Enter the quantity per purchase and a whole number of purchases. The CSV can be up to 32 KiB.')) ?></p>
+                                <pre class="kramkit-price-lists-example"><code>customer_id,sku,qty,occurrences
+19,ITEM-001,5,3</code></pre>
+                                <textarea class="admin__control-textarea kramkit-price-lists-csv" id="price-list-demand-csv" name="csv"
+                                          aria-describedby="price-list-demand-csv-hint" rows="5"
+                                          maxlength="<?= $escaper->escapeHtmlAttr((string) Forecast::MAX_CSV_BYTES) ?>" required><?= $escaper->escapeHtmlAttr($formInput['csv'] ?? '') ?></textarea>
+                            </div>
+                            <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Preview sample demand')) ?></button>
+                        <?php else: ?>
+                            <div class="admin__field">
+                                <label class="admin__field-label" for="price-list-demand-days"><?= $escaper->escapeHtml(__('Order lookback')) ?></label>
+                                <select class="admin__control-select" id="price-list-demand-days" name="days" aria-describedby="price-list-demand-days-hint" required>
+                                    <?php foreach (Forecast::HISTORY_WINDOWS as $days): ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr((string) $days) ?>" <?= $days === ($formInput['days'] ?? Forecast::DEFAULT_DAYS) ? 'selected' : '' ?>>
+                                            <?= $escaper->escapeHtml(__('Last %1 days', $days)) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <p id="price-list-demand-days-hint"><?= $escaper->escapeHtml(__('Uses up to 100 recent purchases of standalone simple or virtual products and selected configurable variants. The buyer and exact product SKU must match in the same revision. Canceled orders and quantities are excluded.')) ?></p>
+                            </div>
+                            <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Preview recent orders')) ?></button>
+                        <?php endif; ?>
+                    </form>
+                <?php endforeach; ?>
+            </div>
+            <?php if ($forecastResult !== null): ?>
+                <?php
+                $forecastCurrency = $forecastResult['currency'];
+                $forecastFromOrders = $forecastResult['mode'] === 'history';
+                ?>
+                <div class="kramkit-price-lists-forecast-result" aria-labelledby="price-list-demand-result-heading">
+                    <h4 id="price-list-demand-result-heading"><?= $escaper->escapeHtml(__('Demand impact results')) ?></h4>
+                    <p><?= $escaper->escapeHtml($forecastFromOrders
+                        ? __('Recent orders from the last %1 days, store view #%2. Evaluated at %3 UTC.', $forecastResult['days'], $forecastInput['store_id'], $forecastResult['evaluated_at'])
+                        : __('Sample demand, store view #%1. Evaluated at %2 UTC.', $forecastInput['store_id'], $forecastResult['evaluated_at'])) ?></p>
+                    <?php if (!$forecastResult['enabled']): ?>
+                        <div class="message message-notice"><div><?= $escaper->escapeHtml(__('Customer-specific pricing is disabled for this store view. The comparison assumes it is enabled.')) ?></div></div>
+                    <?php endif; ?>
+                    <?php if ($forecastResult['truncated']): ?>
+                        <div class="message message-notice"><div><?= $escaper->escapeHtml(__('More than 100 order lines matched. These totals cover the latest 100 qualifying lines.')) ?></div></div>
+                    <?php endif; ?>
+                    <?php if (!$forecastResult['rows']): ?>
+                        <p><?= $escaper->escapeHtml(__('No qualifying purchases were found for this store view and date range.')) ?></p>
+                    <?php else: ?>
+                        <?php $summary = $forecastResult['summary']; ?>
+                        <dl class="kramkit-price-lists-meta">
+                            <?php foreach (['before' => __('Total before publication'), 'after' => __('Total after publication'), 'difference' => __('Change in total')] as $key => $label): ?>
+                                <div>
+                                    <dt><?= $escaper->escapeHtml($label) ?></dt>
+                                    <dd><strong><?= $escaper->escapeHtml($screen->getForecastAmount($forecastCurrency, $summary[$key], $key === 'difference')) ?></strong></dd>
+                                </div>
+                            <?php endforeach; ?>
+                            <div>
+                                <dt><?= $escaper->escapeHtml(__('Total increases and decreases across rows')) ?></dt>
+                                <dd><strong><?= $escaper->escapeHtml(__(
+                                    '%1 in increases, %2 in decreases',
+                                    $screen->getForecastAmount($forecastCurrency, $summary['increase_amount'], true),
+                                    $screen->getForecastAmount($forecastCurrency, $summary['decrease_amount'], true)
+                                )) ?></strong></dd>
+                            </div>
+                            <div>
+                                <dt><?= $escaper->escapeHtml(__('Customers by total change')) ?></dt>
+                                <dd><?= $escaper->escapeHtml(__(
+                                    '%1 pay more, %2 pay less, %3 unchanged',
+                                    $summary['customers_higher'],
+                                    $summary['customers_lower'],
+                                    $summary['customers_unchanged']
+                                )) ?>
+                                    <small class="kramkit-price-lists-subtitle"><?= $escaper->escapeHtml(__('Each customer’s total change is the sum of their rows.')) ?></small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt><?= $escaper->escapeHtml(__('Demand covered')) ?></dt>
+                                <dd><?= $escaper->escapeHtml($forecastFromOrders
+                                    ? __('%1 customers, %2 units across %3 qualifying order lines', $summary['customers'], $summary['units'], $summary['occurrences'])
+                                    : __('%1 customers, %2 units across %3 purchases', $summary['customers'], $summary['units'], $summary['occurrences'])) ?></dd>
+                            </div>
+                            <div>
+                                <dt><?= $escaper->escapeHtml(__('Rows by unit price change')) ?></dt>
+                                <dd><?= $escaper->escapeHtml(__('%1 increased, %2 decreased, %3 unchanged', $summary['increases'], $summary['decreases'], $summary['unchanged'])) ?></dd>
+                            </div>
+                        </dl>
+                        <p><?= $escaper->escapeHtml(__('Each row’s total change compares the before and after amounts using the quantity and count shown.')) ?></p>
+                        <div class="kramkit-price-lists-scroll">
+                            <table class="data-grid">
+                                <caption class="abs-visually-hidden"><?= $escaper->escapeHtml(__('Demand impact by customer and product')) ?></caption>
+                                <thead>
+                                    <tr>
+                                        <?php foreach ([
+                                            __('Customer ID'),
+                                            __('Exact SKU'),
+                                            $forecastFromOrders ? __('Quantity per order line') : __('Quantity per purchase'),
+                                            $forecastFromOrders ? __('Order lines') : __('Purchases'),
+                                            __('Before per unit'),
+                                            __('After per unit'),
+                                            __('Change in total'),
+                                        ] as $column): ?>
+                                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($column) ?></th>
+                                        <?php endforeach; ?>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($forecastResult['rows'] as $row): ?>
+                                        <tr>
+                                            <th scope="row"><?= $escaper->escapeHtml((string) $row['customer_id']) ?></th>
+                                            <td><code><?= $escaper->escapeHtmlAttr($row['sku']) ?></code></td>
+                                            <td><?= $escaper->escapeHtml($row['qty']) ?></td>
+                                            <td><?= $escaper->escapeHtml((string) $row['occurrences']) ?></td>
+                                            <?php foreach (['before', 'after'] as $side): ?>
+                                                <td>
+                                                    <?= $escaper->escapeHtml($screen->getForecastAmount($forecastCurrency, $row[$side])) ?>
+                                                    <small class="kramkit-price-lists-subtitle"><?= $escaper->escapeHtml($screen->getImpactSource($row[$side . '_source'])) ?></small>
+                                                </td>
+                                            <?php endforeach; ?>
+                                            <td><?= $escaper->escapeHtml($screen->getForecastAmount($forecastCurrency, $row['difference'], true)) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <section class="kramkit-price-lists-section" aria-labelledby="price-list-contents-heading">
+        <h3 id="price-list-contents-heading"><?= $escaper->escapeHtml(__('Revision contents')) ?></h3>
+        <details class="kramkit-price-lists-disclosure">
+            <summary><?= $escaper->escapeHtml(__('View customer IDs (%1)', count($detail['customer_ids']))) ?></summary>
+            <p><?= $escaper->escapeHtml($detail['customer_ids'] ? implode(', ', $detail['customer_ids']) : __('No customer records are available.')) ?></p>
+        </details>
+        <details class="kramkit-price-lists-disclosure">
+            <summary><?= $escaper->escapeHtml(__('View price rows (%1)', count($detail['rows']))) ?></summary>
+            <div class="kramkit-price-lists-scroll">
+                <table class="data-grid">
+                    <caption class="abs-visually-hidden"><?= $escaper->escapeHtml(__('Rows in this price list revision')) ?></caption>
+                    <thead>
+                        <tr>
+                            <?php foreach ([__('Agreement ID'), __('Original SKU'), __('Minimum quantity'), __('Price'), __('Starts (UTC)'), __('Ends (UTC)'), __('Reference')] as $column): ?>
+                                <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($column) ?></th>
+                            <?php endforeach; ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!$detail['rows']): ?>
+                            <tr><td class="empty-text" colspan="7"><?= $escaper->escapeHtml(__('No price rows are available.')) ?></td></tr>
+                        <?php endif; ?>
+                        <?php foreach ($detail['rows'] as $row): ?>
+                            <tr>
+                                <td><?= $escaper->escapeHtml((string) $row['agreement_id']) ?></td>
+                                <th scope="row"><code><?= $escaper->escapeHtml($row['sku']) ?></code></th>
+                                <td><?= $escaper->escapeHtml($row['min_qty']) ?></td>
+                                <td><?= $escaper->escapeHtml($screen->getPrice($row, $currency)) ?></td>
+                                <td><?= $escaper->escapeHtml($row['starts_at'] ?? __('Any time')) ?></td>
+                                <td><?= $escaper->escapeHtml($row['ends_at'] ?? __('No end date')) ?></td>
+                                <td><?= $escaper->escapeHtml($row['reference'] ?? '—') ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    </section>
+
+    <?php if ($status === 'pending' && $isAuthor): ?>
+        <div class="message message-notice"><div><?= $escaper->escapeHtml(__('Another administrator must publish or reject this revision.')) ?></div></div>
+    <?php endif; ?>
+    <?php if ($status === 'pending' && !$detail['can_publish']): ?>
+        <div class="message message-warning">
+            <div><?= $escaper->escapeHtml($detail['validation_error'] ?? __('Some submitted customers or price rows are no longer available.')) ?></div>
+        </div>
+    <?php endif; ?>
+    <?php
+    $decisions = [];
+    if ($screen->canDecide()) {
+        if ($status === 'pending' && !$isAuthor) {
+            if ($detail['can_publish']) {
+                $decisions['publish'] = [
+                    'label' => __('Publish revision'),
+                    'confirm' => __('I reviewed the customer assignments and prices and confirm publishing this revision.')
+                ];
+            }
+            $decisions['reject'] = [
+                'label' => __('Reject revision'),
+                'confirm' => __('I confirm rejecting this pending revision.')
+            ];
+        } elseif ($status === 'active') {
+            $decisions['retire'] = [
+                'label' => __('Retire revision'),
+                'confirm' => __('I confirm retiring the active revision and removing its prices for all assigned customers.')
+            ];
+        }
+    }
+    ?>
+    <?php if ($decisions): ?>
+        <section class="kramkit-price-lists-section" aria-labelledby="price-list-decision-heading">
+            <h3 id="price-list-decision-heading"><?= $escaper->escapeHtml(__('Revision decision')) ?></h3>
+            <div class="kramkit-price-lists-decisions">
+                <?php foreach ($decisions as $decision => $content): ?>
+                    <form method="post" action="<?= $escaper->escapeUrl($screen->getUrl('customerpricing/pricelist/decide')) ?>">
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($screen->getFormKey()) ?>"/>
+                        <input type="hidden" name="list_id" value="<?= $escaper->escapeHtmlAttr((string) $listId) ?>"/>
+                        <input type="hidden" name="snapshot" value="<?= $escaper->escapeHtmlAttr($detail['snapshot']) ?>"/>
+                        <input type="hidden" name="decision" value="<?= $escaper->escapeHtmlAttr($decision) ?>"/>
+                        <label for="price-list-confirm-<?= $escaper->escapeHtmlAttr($decision) ?>">
+                            <input type="checkbox" id="price-list-confirm-<?= $escaper->escapeHtmlAttr($decision) ?>" name="confirm" value="1" required/>
+                            <?= $escaper->escapeHtml($content['confirm']) ?>
+                        </label>
+                        <?php if ($decision === 'publish' && $screen->needsIncreaseApproval($detail)): ?>
+                            <label for="price-list-approve-increase">
+                                <input type="checkbox" id="price-list-approve-increase" name="approve_increase" value="1" required/>
+                                <?= $escaper->escapeHtml(__('I acknowledge possible price increases or removed customers.')) ?>
+                            </label>
+                        <?php endif; ?>
+                        <button class="<?= $decision === 'publish' ? 'action-primary' : 'action-default' ?>" type="submit"><?= $escaper->escapeHtml($content['label']) ?></button>
+                    </form>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
+<?php endif; ?>

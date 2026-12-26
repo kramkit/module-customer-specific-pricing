@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <kramkit_customer_pricing>
+            <general>
+                <enabled>0</enabled>
+                <catalog_prices>1</catalog_prices>
+                <price_book>0</price_book>
+                <quick_order>0</quick_order>
+            </general>
+            <reminder>
+                <enabled>0</enabled>
+                <recipient/>
+                <days>30</days>
+                <hour>8</hour>
+            </reminder>
+        </kramkit_customer_pricing>
+    </default>
+</config>

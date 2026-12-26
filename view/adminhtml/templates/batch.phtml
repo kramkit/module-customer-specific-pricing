@@ -1,0 +1,169 @@
+<?php
+declare(strict_types=1);
+
+use KramKit\CustomerSpecificPricing\Model\Import\AdminBatchWorkflow;
+use KramKit\CustomerSpecificPricing\Model\Import\CsvReader;
+
+/** @var \KramKit\CustomerSpecificPricing\Block\Adminhtml\Batch $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$importReview = $block->getImportReview();
+$undoReview = $block->getUndoReview();
+$batches = $block->getBatches();
+$websites = $block->getWebsiteOptions();
+$websiteFilter = $block->getFilter('website_id');
+$formKey = $escaper->escapeHtmlAttr($block->getFormKey());
+?>
+<div class="kramkit-csp">
+    <p><a href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/agreement/index')) ?>"><?= $escaper->escapeHtml(__('Customer-Specific Pricing')) ?></a></p>
+    <section aria-labelledby="csp-import-heading">
+        <h2 id="csp-import-heading"><?= $escaper->escapeHtml(__('Import pricing agreements')) ?></h2>
+        <p><?= $escaper->escapeHtml(__('Upload a UTF-8 CSV of up to 5 MiB and 10,000 data rows. Imports create agreements. Date and time fields use UTC.')) ?></p>
+        <details>
+            <summary><?= $escaper->escapeHtml(__('Required CSV header')) ?></summary>
+            <div class="kramkit-csp-table-scroll"><code><?= $escaper->escapeHtml(implode(',', CsvReader::HEADERS)) ?></code></div>
+            <p><?= $escaper->escapeHtml(__('Include every column in this order. Leave minimum quantity blank for 1. Leave start time, end time or reference blank when they do not apply. Use fixed or percent for price type and the website base currency.')) ?></p>
+        </details>
+        <form class="kramkit-csp-filters" method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($block->getUrl('*/*/previewimport')) ?>">
+            <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>"/>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-import-file"><?= $escaper->escapeHtml(__('CSV file')) ?></label>
+                <input type="file" id="csp-import-file" name="csv" accept=".csv,text/csv" required/>
+            </div>
+            <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Preview CSV')) ?></button>
+        </form>
+
+        <?php if ($importReview): ?>
+            <section aria-labelledby="csp-import-review-heading" class="kramkit-csp-replacement">
+                <h3 id="csp-import-review-heading"><?= $escaper->escapeHtml(__('Validated CSV')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('Validated %1 agreements. Showing the first %2 data rows. Review the full file before applying it.', $importReview['count'], count($importReview['sample']))) ?></p>
+                <div class="kramkit-csp-table-scroll">
+                    <table class="data-grid">
+                        <caption class="abs-visually-hidden"><?= $escaper->escapeHtml(__('Validated CSV sample')) ?></caption>
+                        <thead>
+                            <tr>
+                                <?php foreach ([__('CSV row'), __('Website ID'), __('Customer ID'), __('SKU'), __('Currency'), __('Minimum quantity'), __('Price type'), __('Price value'), __('Starts at (UTC)'), __('Ends at (UTC)'), __('Reference')] as $column): ?>
+                                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($column) ?></th>
+                                <?php endforeach; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($importReview['sample'] as $row): ?>
+                                <tr>
+                                    <td><?= $escaper->escapeHtml((string) $row['row']) ?></td>
+                                    <?php foreach (CsvReader::HEADERS as $field): ?>
+                                        <td class="<?= $field === 'reference' ? 'kramkit-csp-reference' : '' ?>"><?= $escaper->escapeHtml($row['input'][$field] ?? '—') ?></td>
+                                    <?php endforeach; ?>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <form class="kramkit-csp-filters" method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($block->getUrl('*/*/applyimport')) ?>">
+                    <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>"/>
+                    <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($importReview['token']) ?>"/>
+                    <div class="admin__field">
+                        <label class="admin__field-label" for="csp-apply-file"><?= $escaper->escapeHtml(__('Select the same CSV file')) ?></label>
+                        <input type="file" id="csp-apply-file" name="csv" accept=".csv,text/csv" required/>
+                    </div>
+                    <label class="kramkit-csp-confirm" for="csp-import-confirm">
+                        <input type="checkbox" id="csp-import-confirm" name="confirm" value="1" required/>
+                        <?= $escaper->escapeHtml(__('I reviewed the file and confirm creating all %1 agreements.', $importReview['count'])) ?>
+                    </label>
+                    <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Apply CSV import')) ?></button>
+                </form>
+                <p><?= $escaper->escapeHtml(__('Confirm within %1 minutes of preview. Applying the file checks every row again against current data.', AdminBatchWorkflow::REVIEW_MINUTES)) ?></p>
+            </section>
+        <?php endif; ?>
+    </section>
+
+    <?php if ($undoReview): ?>
+        <section class="kramkit-csp-replacement" aria-labelledby="csp-undo-heading">
+            <h2 id="csp-undo-heading"><?= $escaper->escapeHtml(__('Review batch undo')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Undo will revoke all %1 agreements in batch %2 across its websites. Revocation is immediate and preserves the original audit records.', $undoReview['count'], $undoReview['batch_id'])) ?></p>
+            <form class="kramkit-csp-filters" method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/applyundo')) ?>">
+                <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>"/>
+                <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($undoReview['token']) ?>"/>
+                <label class="kramkit-csp-confirm" for="csp-undo-confirm">
+                    <input type="checkbox" id="csp-undo-confirm" name="confirm" value="1" required/>
+                    <?= $escaper->escapeHtml(__('I confirm revoking every agreement in this batch.')) ?>
+                </label>
+                <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Confirm batch undo')) ?></button>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <section aria-labelledby="csp-batch-history-heading">
+        <h2 id="csp-batch-history-heading"><?= $escaper->escapeHtml(__('Batch history')) ?></h2>
+        <form class="kramkit-csp-filters" method="get" action="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>">
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-batch-website"><?= $escaper->escapeHtml(__('Website')) ?></label>
+                <select class="admin__control-select" id="csp-batch-website" name="website_id">
+                    <option value=""><?= $escaper->escapeHtml(__('All websites')) ?></option>
+                    <?php foreach ($websites as $id => $name): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr((string) $id) ?>" <?= (string) $id === $websiteFilter ? 'selected' : '' ?>><?= $escaper->escapeHtml($name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-batch-id"><?= $escaper->escapeHtml(__('Exact batch ID')) ?></label>
+                <input class="admin__control-text" type="text" id="csp-batch-id" name="batch_id" maxlength="32" value="<?= $escaper->escapeHtmlAttr($block->getFilter('batch_id')) ?>"/>
+            </div>
+            <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Filter batches')) ?></button>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>"><?= $escaper->escapeHtml(__('Reset filters')) ?></a>
+        </form>
+        <?php if ($error = $block->getHistoryError()): ?>
+            <div class="message message-error"><div><?= $escaper->escapeHtml($error) ?></div></div>
+        <?php else: ?>
+            <?php if ($websiteFilter !== ''): ?>
+                <p><?= $escaper->escapeHtml(__('Showing batches with agreements on the selected website. Counts cover the entire batch.')) ?></p>
+            <?php endif; ?>
+            <div class="kramkit-csp-table-scroll">
+                <table class="data-grid">
+                    <caption class="abs-visually-hidden"><?= $escaper->escapeHtml(__('Customer price import batches')) ?></caption>
+                    <thead>
+                        <tr>
+                            <?php foreach ([__('Batch ID'), __('Created at (UTC)'), __('Created by'), __('Websites'), __('Agreements'), __('Status'), __('Action')] as $column): ?>
+                                <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($column) ?></th>
+                            <?php endforeach; ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!$batches): ?>
+                            <tr><td class="empty-text" colspan="7"><?= $escaper->escapeHtml(__('No batches match these filters.')) ?></td></tr>
+                        <?php endif; ?>
+                        <?php foreach ($batches as $batch): ?>
+                            <tr>
+                                <td><code><?= $escaper->escapeHtml($batch['batch_id']) ?></code></td>
+                                <td><?= $escaper->escapeHtml($batch['created_at']) ?></td>
+                                <td><?= $escaper->escapeHtml((int) $batch['created_by'] === 0 ? __('CLI') : __('Admin #%1', $batch['created_by'])) ?></td>
+                                <td><?= $escaper->escapeHtml((int) $batch['website_count'] === 1
+                                    ? ($websites[$batch['website_id']] ?? __('Website #%1', $batch['website_id']))
+                                    : __('%1 websites', $batch['website_count'])) ?></td>
+                                <td><?= $escaper->escapeHtml((string) $batch['member_count']) ?></td>
+                                <td><?= $escaper->escapeHtml($block->getStatus($batch)) ?></td>
+                                <td>
+                                    <?php if ($block->isComplete($batch) && (int) $batch['revoked_count'] === 0): ?>
+                                        <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/previewundo')) ?>">
+                                            <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>"/>
+                                            <input type="hidden" name="batch_id" value="<?= $escaper->escapeHtmlAttr($batch['batch_id']) ?>"/>
+                                            <button class="action-default" type="submit" aria-label="<?= $escaper->escapeHtmlAttr(__('Preview undo for batch %1', $batch['batch_id'])) ?>"><?= $escaper->escapeHtml(__('Preview undo')) ?></button>
+                                        </form>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <nav class="kramkit-csp-pagination" aria-label="<?= $escaper->escapeHtmlAttr(__('Batch history pages')) ?>">
+                <?php if ($block->getPageNumber() > 1): ?>
+                    <a class="action-default" href="<?= $escaper->escapeUrl($block->getPageUrl($block->getPageNumber() - 1)) ?>"><?= $escaper->escapeHtml(__('Previous')) ?></a>
+                <?php endif; ?>
+                <span><?= $escaper->escapeHtml(__('Page %1', $block->getPageNumber())) ?></span>
+                <?php if ($block->hasNextPage()): ?>
+                    <a class="action-default" href="<?= $escaper->escapeUrl($block->getPageUrl($block->getPageNumber() + 1)) ?>"><?= $escaper->escapeHtml(__('Next')) ?></a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    </section>
+</div>

@@ -1,0 +1,24 @@
+<?php
+declare(strict_types=1);
+
+/** @var \Magento\Catalog\Block\Product\View $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$product = $block->getProduct();
+if (!$product || !$product->isSaleable()) {
+    return;
+}
+$type = $product->getTypeId();
+$attributeCount = 0;
+if ($type === 'configurable') {
+    $attributeCount = count($product->getTypeInstance()->getUsedProductAttributeIds($product));
+    if ($attributeCount === 0) {
+        return;
+    }
+} elseif (!in_array($type, ['simple', 'virtual'], true) || $product->getHasOptions()) {
+    return;
+}
+?>
+<p class="kramkit-unit-price" role="status" hidden
+   data-kramkit-price-url="<?= $escaper->escapeHtmlAttr($block->getUrl('kramkitpricing/price/view', ['_nosid' => true])) ?>"
+   data-product="<?= (int)$product->getId() ?>"
+   data-attribute-count="<?= (int)$attributeCount ?>"></p>

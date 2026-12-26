@@ -1,0 +1,108 @@
+<?php
+declare(strict_types=1);
+
+use KramKit\CustomerSpecificPricing\Model\Agreement\BulkRenewalWorkflow;
+use KramKit\CustomerSpecificPricing\Model\Agreement\Renewal;
+
+/** @var \KramKit\CustomerSpecificPricing\Block\Adminhtml\BulkRenewal $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$review = $block->getReview();
+$draft = $block->getDraft();
+$formKey = $escaper->escapeHtmlAttr($block->getFormKey());
+?>
+<div class="kramkit-csp">
+    <p><a href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/agreement/index')) ?>"><?= $escaper->escapeHtml(__('Customer-Specific Pricing')) ?></a></p>
+    <p><?= $escaper->escapeHtml(__('Each renewal starts when its individual agreement ends. The customer, website, exact SKU, currency and minimum quantity carry forward.')) ?></p>
+    <form class="kramkit-csp-filters" method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/review')) ?>">
+        <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>"/>
+        <div class="admin__field">
+            <label class="admin__field-label" for="csp-renewal-ids"><?= $escaper->escapeHtml(__('Agreement IDs')) ?></label>
+            <textarea class="admin__control-textarea" id="csp-renewal-ids" name="agreement_ids" rows="3" maxlength="4096" aria-describedby="csp-renewal-ids-note" required><?= $escaper->escapeHtml($draft['agreement_ids'] ?? '') ?></textarea>
+            <p class="note" id="csp-renewal-ids-note"><?= $escaper->escapeHtml(__('Enter up to %1 IDs separated by commas, spaces or new lines.', Renewal::MAX_AGREEMENTS)) ?></p>
+        </div>
+        <div class="admin__field">
+            <label class="admin__field-label" for="csp-renewal-end"><?= $escaper->escapeHtml(__('Common renewal end (UTC)')) ?></label>
+            <input class="admin__control-text" type="text" id="csp-renewal-end" name="ends_at" value="<?= $escaper->escapeHtmlAttr($draft['ends_at'] ?? '') ?>" maxlength="19" aria-describedby="csp-renewal-end-note" required/>
+            <p class="note" id="csp-renewal-end-note"><?= $escaper->escapeHtml(__('Use YYYY-MM-DD HH:MM:SS.')) ?></p>
+        </div>
+        <div class="admin__field">
+            <label class="admin__field-label" for="csp-renewal-adjustment"><?= $escaper->escapeHtml(__('Unit price adjustment (%)')) ?></label>
+            <input class="admin__control-text" type="text" id="csp-renewal-adjustment" name="adjustment" value="<?= $escaper->escapeHtmlAttr($draft['adjustment'] ?? '') ?>" maxlength="14" aria-describedby="csp-renewal-adjustment-note"/>
+            <p class="note" id="csp-renewal-adjustment-note"><?= $escaper->escapeHtml(__('Leave blank to keep prices. Enter -5 for 5% lower or +5 for 5% higher.')) ?></p>
+        </div>
+        <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Review Renewals')) ?></button>
+    </form>
+
+    <?php if ($review): ?>
+        <section class="kramkit-csp-renewal" aria-labelledby="csp-bulk-review-heading">
+            <h2 id="csp-bulk-review-heading"><?= $escaper->escapeHtml(__('Review %1 proposed renewals', count($review['rows']))) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Common end (UTC) is %1. Review again if you edit any of the fields above.', $review['ends_at'])) ?></p>
+            <div class="kramkit-csp-table-scroll">
+                <table class="data-grid">
+                    <caption class="abs-visually-hidden"><?= $escaper->escapeHtml(__('Previous and proposed agreement prices')) ?></caption>
+                    <thead>
+                        <tr>
+                            <?php foreach ([__('Agreement'), __('Customer'), __('Website ID'), __('SKU'), __('Currency'), __('Minimum quantity'), __('Previous terms'), __('Renewal terms'), __('Renewal start (UTC)'), __('Price change')] as $heading): ?>
+                                <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                            <?php endforeach; ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($review['rows'] as $row): ?>
+                            <?php $terms = $row['terms']; ?>
+                            <tr>
+                                <td>
+                                    <a href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/agreement/index', ['agreement_id' => $row['agreement_id']])) ?>">
+                                        <?= $escaper->escapeHtml('#' . $row['agreement_id']) ?>
+                                    </a>
+                                </td>
+                                <td><?= $escaper->escapeHtml(__('%1 (#%2)', $row['customer_name'], $terms['customer_id'])) ?></td>
+                                <td><?= $escaper->escapeHtml((string) $terms['website_id']) ?></td>
+                                <td><?= $escaper->escapeHtml($terms['sku']) ?></td>
+                                <td><?= $escaper->escapeHtml($terms['currency_code']) ?></td>
+                                <td><?= $escaper->escapeHtml($terms['min_qty']) ?></td>
+                                <td><?= $escaper->escapeHtml($block->formatPrice($terms['price_type'], $row['old_price_value'], $terms['currency_code'])) ?></td>
+                                <td><?= $escaper->escapeHtml($block->formatPrice($terms['price_type'], $terms['price_value'], $terms['currency_code'])) ?></td>
+                                <td><?= $escaper->escapeHtml($terms['starts_at']) ?></td>
+                                <td>
+                                    <?php if ($row['price_change'] > 0): ?>
+                                        <strong><?= $escaper->escapeHtml(__('Potential increase')) ?></strong>
+                                    <?php elseif ($row['price_change'] < 0): ?>
+                                        <?= $escaper->escapeHtml(__('Decrease')) ?>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('Unchanged')) ?>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if ($review['increases'] > 0): ?>
+                <p><?= $escaper->escapeHtml(__('%1 proposed renewals could increase the unit price. A smaller percentage discount raises the price before other promotions.', $review['increases'])) ?></p>
+            <?php endif; ?>
+            <?php if ($review['increases'] > 0 && !$block->canApproveIncrease()): ?>
+                <div class="message message-warning">
+                    <div><?= $escaper->escapeHtml(__('Your Admin role cannot schedule renewals that could increase prices.')) ?></div>
+                </div>
+            <?php else: ?>
+                <form class="kramkit-csp-filters" method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/apply')) ?>">
+                    <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>"/>
+                    <input type="hidden" name="review_token" value="<?= $escaper->escapeHtmlAttr($review['token']) ?>"/>
+                    <label class="kramkit-csp-confirm" for="csp-bulk-confirm">
+                        <input type="checkbox" id="csp-bulk-confirm" name="confirm" value="1" required/>
+                        <?= $escaper->escapeHtml(__('I reviewed all proposed renewals and confirm scheduling them together.')) ?>
+                    </label>
+                    <?php if ($review['increases'] > 0): ?>
+                        <label class="kramkit-csp-confirm" for="csp-bulk-increase">
+                            <input type="checkbox" id="csp-bulk-increase" name="approve_increase" value="1" required/>
+                            <?= $escaper->escapeHtml(__('I acknowledge the marked potential price increases.')) ?>
+                        </label>
+                    <?php endif; ?>
+                    <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Schedule Renewals')) ?></button>
+                </form>
+                <p><?= $escaper->escapeHtml(__('Confirm within %1 minutes of review. All rows must still pass validation for any renewal to be saved.', BulkRenewalWorkflow::REVIEW_MINUTES)) ?></p>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</div>

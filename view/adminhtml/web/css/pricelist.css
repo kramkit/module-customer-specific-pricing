@@ -1,0 +1,211 @@
+.kramkit-price-lists-toolbar,
+.kramkit-price-lists-toolbar nav,
+.kramkit-price-lists-related,
+.kramkit-price-lists-pagination,
+.kramkit-price-lists-filters,
+.kramkit-price-lists-review-title {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+}
+
+.kramkit-price-lists-toolbar,
+.kramkit-price-lists-review-title {
+    justify-content: space-between;
+    margin-bottom: 2rem;
+}
+
+.kramkit-price-lists-filters {
+    align-items: flex-end;
+    margin-bottom: 1.6rem;
+}
+
+.kramkit-price-lists-filters .admin__field-label {
+    display: block;
+    margin-bottom: .4rem;
+}
+
+.kramkit-price-lists-filters > a {
+    align-self: center;
+}
+
+.kramkit-price-lists-scroll {
+    max-width: 100%;
+    overflow: auto;
+}
+
+.kramkit-price-lists-scroll .data-grid tbody th {
+    font-weight: 600;
+    padding: .8rem 1rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.kramkit-price-lists-subtitle,
+.kramkit-price-lists-risk {
+    display: block;
+    margin-top: .3rem;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-price-lists-risk {
+    color: #704c00;
+    font-weight: 600;
+}
+
+.kramkit-price-lists-pagination {
+    margin-top: 1.2rem;
+}
+
+.kramkit-price-lists-status {
+    background: #eee;
+    border-radius: .3rem;
+    color: #3d3d3d;
+    display: inline-block;
+    padding: .2rem .6rem;
+    white-space: nowrap;
+}
+
+.kramkit-price-lists-status[data-status="active"] {
+    background: #dff0d8;
+    color: #23581d;
+}
+
+.kramkit-price-lists-status[data-status="pending"] {
+    background: #fff3cd;
+    color: #704c00;
+}
+
+.kramkit-price-lists-status[data-status="rejected"] {
+    background: #fce4e4;
+    color: #7e2525;
+}
+
+.kramkit-price-lists-meta,
+.kramkit-price-lists-decisions {
+    display: grid;
+    gap: 1.6rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+
+.kramkit-price-lists-meta {
+    margin: 1.6rem 0;
+}
+
+.kramkit-price-lists-meta dd {
+    margin: .3rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-price-lists-simulation-result,
+.kramkit-price-lists-forecast-result {
+    background: #f8f8f8;
+    border: 1px solid #d6d6d6;
+    overflow-wrap: anywhere;
+    padding: 1.4rem;
+}
+
+.kramkit-price-lists-simulation-result .kramkit-price-lists-meta {
+    margin-bottom: 0;
+}
+
+.kramkit-price-lists-forecast-forms {
+    display: grid;
+    gap: 1.6rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
+    margin-bottom: 1.6rem;
+}
+
+.kramkit-price-lists-forecast-forms .admin__field-label {
+    display: block;
+    margin-bottom: .4rem;
+}
+
+.kramkit-price-lists-forecast-forms .admin__control-select {
+    max-width: 100%;
+}
+
+.kramkit-price-lists-forecast-forms .admin__control-textarea {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.kramkit-price-lists-forecast-forms h4,
+.kramkit-price-lists-forecast-forms .admin__field p:last-child,
+.kramkit-price-lists-forecast-result p:last-child {
+    margin-bottom: 0;
+}
+
+.kramkit-price-lists-forecast-forms select + p {
+    margin-top: .6rem;
+}
+
+.kramkit-price-lists-section {
+    border-top: 1px solid #d6d6d6;
+    margin: 2rem 0;
+    padding-top: 1.6rem;
+}
+
+.kramkit-price-lists-disclosure {
+    margin: 1rem 0;
+}
+
+.kramkit-price-lists details > summary {
+    cursor: pointer;
+    font-weight: 600;
+    margin-bottom: .6rem;
+}
+
+.kramkit-price-lists-decisions form,
+.kramkit-price-lists-forecast-forms form {
+    align-items: flex-start;
+    background: #f8f8f8;
+    border: 1px solid #d6d6d6;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.4rem;
+}
+
+.kramkit-price-lists-forecast-forms form {
+    align-items: stretch;
+    min-width: 0;
+}
+
+.kramkit-price-lists-forecast-forms button {
+    align-self: flex-start;
+}
+
+.kramkit-price-lists-form-actions {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+}
+
+.kramkit-price-lists-editor {
+    max-width: 110rem;
+}
+
+.kramkit-price-lists-editor .admin__control-textarea {
+    box-sizing: border-box;
+    max-width: 100%;
+    width: 100%;
+}
+
+.kramkit-price-lists-csv,
+.kramkit-price-lists-example {
+    font-family: monospace;
+}
+
+.kramkit-price-lists-example {
+    background: #f4f4f4;
+    max-width: 100%;
+    overflow: auto;
+    padding: .8rem;
+}
+
+.kramkit-price-lists-editor .kramkit-price-lists-currency {
+    width: 8rem;
+}

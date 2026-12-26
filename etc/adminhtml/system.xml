@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="kramkit_customer_pricing" translate="label" sortOrder="948" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Customer-Specific Pricing</label>
+            <tab>catalog</tab>
+            <resource>KramKit_CustomerSpecificPricing::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Price Agreements</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Apply Customer Prices</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Manage agreements under Catalog → Customer-Specific Pricing. Magento keeps the lower price. Cart price rules can still apply.</comment>
+                </field>
+                <field id="catalog_prices" translate="label comment" type="select" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Show Customer Prices in Catalog</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Show private price messages on product, category and search results pages and apply prices in the optional variant matrix. Cart pricing and My Prices stay independent. Requires Apply Customer Prices. Refresh the full-page cache and any external page cache after changing this setting.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field id="price_book" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable My Prices</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Let signed-in buyers browse their eligible standalone offers, download the current page as CSV and request the price book through GraphQL. Requires Apply Customer Prices.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field id="quick_order" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Quick Order in My Prices</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Let buyers review up to 50 negotiated items from a list or a file and add them to the cart together. Requires My Prices.</comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                        <field id="price_book">1</field>
+                    </depends>
+                </field>
+            </group>
+            <group id="integration" translate="label" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
+                <label>External Pricing</label>
+                <field id="sources" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Allowed ERP Sources</label>
+                    <comment>Separate grants with commas. Use atlas for CLI and Admin, or atlas:12 for Magento integration ID 12. Leave blank to block deliveries. Existing prices remain active.</comment>
+                </field>
+            </group>
+            <group id="reminder" translate="label" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
+                <label>Price Expiration Digest</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Enable Price Expiration Digest</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Send a daily email to your team when prices are due to expire within the selected window.</comment>
+                </field>
+                <field id="recipient" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Recipient Email</label>
+                    <backend_model>KramKit\CustomerSpecificPricing\Model\Reminder\Config\RecipientBackend</backend_model>
+                    <validate>validate-email</validate>
+                    <comment>When the digest is enabled, enter one email address for your team.</comment>
+                </field>
+                <field id="days" translate="label" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Look-Ahead Window</label>
+                    <source_model>KramKit\CustomerSpecificPricing\Model\Reminder\Config\Days</source_model>
+                </field>
+                <field id="hour" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Delivery Hour (UTC)</label>
+                    <source_model>KramKit\CustomerSpecificPricing\Model\Reminder\Config\Hour</source_model>
+                    <comment>Cron checks at 15 minutes past each hour and can catch up later the same day. Each website gets at most one delivery attempt per UTC day, when it has prices expiring within the selected window.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Catalog::catalog">
+                    <resource id="KramKit_CustomerSpecificPricing::view" title="View Customer-Specific Pricing" translate="title" sortOrder="90">
+                        <resource id="KramKit_CustomerSpecificPricing::manage" title="Create, Replace and Revoke Customer Prices" translate="title" sortOrder="10"/>
+                    </resource>
+                    <resource id="KramKit_CustomerSpecificPricing::sync_status" title="View External Price Revisions" translate="title" sortOrder="91"/>
+                    <resource id="KramKit_CustomerSpecificPricing::sync_write" title="Set External Customer Prices" translate="title" sortOrder="92"/>
+                    <resource id="KramKit_CustomerSpecificPricing::sync_revoke" title="Revoke External Customer Prices" translate="title" sortOrder="93"/>
+                    <resource id="KramKit_CustomerSpecificPricing::lists" title="View Shared Price Lists" translate="title" sortOrder="94"/>
+                    <resource id="KramKit_CustomerSpecificPricing::lists_edit" title="Submit Shared Price Lists" translate="title" sortOrder="95"/>
+                    <resource id="KramKit_CustomerSpecificPricing::lists_publish" title="Publish, Reject and Retire Price Lists" translate="title" sortOrder="96"/>
+                    <resource id="KramKit_CustomerSpecificPricing::bulk" title="Schedule Multiple Agreement Renewals" translate="title" sortOrder="97"/>
+                    <resource id="KramKit_CustomerSpecificPricing::approve_increase" title="Approve Higher Prices on Bulk Renewal" translate="title" sortOrder="98"/>
+                </resource>
+                <resource id="Magento_Backend::stores">
+                    <resource id="Magento_Backend::stores_settings">
+                        <resource id="Magento_Config::config">
+                            <resource id="Magento_Catalog::config_catalog">
+                                <resource id="KramKit_CustomerSpecificPricing::config" title="Customer-Specific Pricing Configuration" translate="title" sortOrder="90"/>
+                            </resource>
+                        </resource>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

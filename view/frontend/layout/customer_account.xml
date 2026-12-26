@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="customer_account_navigation">
+            <block class="KramKit\CustomerSpecificPricing\Block\Account\NavigationLink"
+                   name="customer-account-navigation-my-prices-link">
+                <arguments>
+                    <argument name="path" xsi:type="string">kramkitpricing/account/index</argument>
+                    <argument name="label" xsi:type="string" translate="true">My Prices</argument>
+                    <argument name="sortOrder" xsi:type="number">225</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

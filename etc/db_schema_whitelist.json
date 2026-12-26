@@ -1,0 +1,139 @@
+{
+    "kramkit_customer_price": {
+        "column": {
+            "agreement_id": true,
+            "website_id": true,
+            "customer_id": true,
+            "product_id": true,
+            "currency_code": true,
+            "min_qty": true,
+            "price_type": true,
+            "price_value": true,
+            "starts_at": true,
+            "ends_at": true,
+            "reference": true,
+            "created_at": true,
+            "created_by": true,
+            "revoked_at": true,
+            "revoked_by": true,
+            "replaces_id": true,
+            "batch_id": true,
+            "batch_size": true,
+            "renews_id": true,
+            "external_source": true,
+            "external_id": true,
+            "external_revision": true,
+            "price_list_id": true,
+            "list_sku": true
+        },
+        "index": {
+            "KRAMKIT_CSTR_PRICE_WS_ID_CSTR_ID_PRD_ID_REVOKED_AT_MIN_QTY": true,
+            "KRAMKIT_CUSTOMER_PRICE_CUSTOMER_ID": true,
+            "KRAMKIT_CUSTOMER_PRICE_PRODUCT_ID": true,
+            "KRAMKIT_CUSTOMER_PRICE_BATCH_ID": true,
+            "KRAMKIT_CUSTOMER_PRICE_RENEWS_ID_REVOKED_AT": true,
+            "KRAMKIT_CUSTOMER_PRICE_REVOKED_AT_ENDS_AT": true,
+            "KRAMKIT_CUSTOMER_PRICE_REVOKED_AT_STARTS_AT": true,
+            "KRAMKIT_CUSTOMER_PRICE_EXTERNAL_SOURCE": true,
+            "KRAMKIT_CUSTOMER_PRICE_PRICE_LIST_ID_PRODUCT_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_CUSTOMER_PRICE_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID": true,
+            "KRAMKIT_CUSTOMER_PRICE_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true,
+            "KRAMKIT_CSTR_PRICE_PRD_ID_CAT_PRD_ENTT_ENTT_ID": true,
+            "KRAMKIT_CUSTOMER_PRICE_PRICE_LIST_ID_KRAMKIT_PRICE_LIST_LIST_ID": true
+        }
+    },
+    "quote_item": {
+        "column": {
+            "kramkit_price_id": true
+        }
+    },
+    "sales_order_item": {
+        "column": {
+            "kramkit_price_id": true
+        }
+    },
+    "kramkit_price_sync": {
+        "column": {
+            "website_id": true,
+            "external_source": true,
+            "external_id": true,
+            "revision": true,
+            "operation": true,
+            "fingerprint": true,
+            "agreement_id": true,
+            "actor_type": true,
+            "actor_id": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_PRICE_SYNC_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID": true
+        }
+    },
+    "kramkit_price_list_scope": {
+        "column": {
+            "website_id": true,
+            "code": true,
+            "revision": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_PRICE_LIST_SCOPE_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID": true
+        }
+    },
+    "kramkit_price_list": {
+        "column": {
+            "list_id": true,
+            "website_id": true,
+            "code": true,
+            "name": true,
+            "currency_code": true,
+            "revision": true,
+            "previous_id": true,
+            "status": true,
+            "member_count": true,
+            "row_count": true,
+            "created_at": true,
+            "created_by": true,
+            "reviewed_at": true,
+            "reviewed_by": true,
+            "retired_at": true,
+            "retired_by": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_PRICE_LIST_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID": true,
+            "KRAMKIT_PRICE_LIST_WEBSITE_ID_CODE_REVISION": true
+        }
+    },
+    "kramkit_price_list_member": {
+        "column": {
+            "list_id": true,
+            "customer_id": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_PRICE_LIST_MEMBER_LIST_ID_KRAMKIT_PRICE_LIST_LIST_ID": true,
+            "KRAMKIT_PRICE_LIST_MEMBER_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true
+        },
+        "index": {
+            "KRAMKIT_PRICE_LIST_MEMBER_CUSTOMER_ID": true
+        }
+    },
+    "kramkit_price_digest": {
+        "column": {
+            "website_id": true,
+            "delivery_day": true,
+            "started_at": true,
+            "status": true,
+            "row_count": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_PRICE_DIGEST_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID": true
+        }
+    }
+}

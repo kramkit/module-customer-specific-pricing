@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
+    <route url="/V1/kramkit/customer-prices/:websiteId/:source/:externalId" method="PUT">
+        <service class="KramKit\CustomerSpecificPricing\Api\ContractManagementInterface" method="upsert"/>
+        <resources>
+            <resource ref="KramKit_CustomerSpecificPricing::sync_write"/>
+        </resources>
+    </route>
+    <route url="/V1/kramkit/customer-prices/:websiteId/:source/:externalId/revoke" method="POST">
+        <service class="KramKit\CustomerSpecificPricing\Api\ContractManagementInterface" method="revoke"/>
+        <resources>
+            <resource ref="KramKit_CustomerSpecificPricing::sync_revoke"/>
+        </resources>
+    </route>
+    <route url="/V1/kramkit/customer-prices/:websiteId/:source/:externalId" method="GET">
+        <service class="KramKit\CustomerSpecificPricing\Api\ContractManagementInterface" method="status"/>
+        <resources>
+            <resource ref="KramKit_CustomerSpecificPricing::sync_status"/>
+        </resources>
+    </route>
+</routes>

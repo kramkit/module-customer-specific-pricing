@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="KramKit\CustomerSpecificPricing\Api\ContractManagementInterface"
+                type="KramKit\CustomerSpecificPricing\Model\Sync\ContractManagement"/>
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="kramkit_customer_pricing_reminder" xsi:type="object">KramKit\CustomerSpecificPricing\Console\Command\ReminderCommand</item>
+                <item name="kramkit_customer_pricing_expiring" xsi:type="object">KramKit\CustomerSpecificPricing\Console\Command\ExpiringCommand</item>
+                <item name="kramkit_customer_pricing_sync" xsi:type="object">KramKit\CustomerSpecificPricing\Console\Command\SyncCommand</item>
+                <item name="kramkit_customer_pricing_import" xsi:type="object">KramKit\CustomerSpecificPricing\Console\Command\ImportCommand</item>
+                <item name="kramkit_customer_pricing_export" xsi:type="object">KramKit\CustomerSpecificPricing\Console\Command\ExportCommand</item>
+                <item name="kramkit_customer_pricing_undo" xsi:type="object">KramKit\CustomerSpecificPricing\Console\Command\UndoCommand</item>
+                <item name="kramkit_customer_pricing_explain" xsi:type="object">KramKit\CustomerSpecificPricing\Console\Command\ExplainCommand</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Quote\Model\Quote\Address\Total\Subtotal">
+        <plugin name="kramkit_customer_pricing_totals" type="KramKit\CustomerSpecificPricing\Plugin\QuotePricing" sortOrder="50"/>
+    </type>
+    <type name="Magento\Quote\Model\Quote\Item">
+        <plugin name="kramkit_customer_pricing_row" type="KramKit\CustomerSpecificPricing\Plugin\QuotePricing" sortOrder="50"/>
+    </type>
+    <type name="Magento\Quote\Model\QuoteManagement">
+        <plugin name="kramkit_customer_pricing_review" type="KramKit\CustomerSpecificPricing\Plugin\CheckoutReview" sortOrder="50"/>
+    </type>
+    <type name="Magento\Quote\Model\Quote\Item\ToOrderItem">
+        <plugin name="kramkit_customer_pricing_trace" type="KramKit\CustomerSpecificPricing\Plugin\OrderTrace"/>
+    </type>
+    <type name="KramKit\CustomerSpecificPricing\Plugin\QuotePricing">
+        <arguments>
+            <argument name="agreements" xsi:type="object">KramKit\CustomerSpecificPricing\Model\Pricing\AgreementLookup\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\CustomerSpecificPricing\Plugin\CheckoutReview">
+        <arguments>
+            <argument name="agreements" xsi:type="object">KramKit\CustomerSpecificPricing\Model\Pricing\AgreementLookup\Proxy</argument>
+        </arguments>
+    </type>
+</config>

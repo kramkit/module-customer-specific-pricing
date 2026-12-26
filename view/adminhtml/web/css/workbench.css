@@ -1,0 +1,183 @@
+.kramkit-csp .kramkit-csp-guidance {
+    max-width: 110rem;
+}
+
+.kramkit-csp .kramkit-csp-filters {
+    align-items: flex-end;
+    background: #f8f8f8;
+    border: 1px solid #d6d6d6;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.6rem;
+    margin: 2rem 0;
+    padding: 1.6rem;
+}
+
+.kramkit-csp .kramkit-csp-filters .admin__field {
+    margin: 0;
+    max-width: 100%;
+}
+
+.kramkit-csp .kramkit-csp-filters .admin__field-label {
+    display: block;
+    margin-bottom: .6rem;
+    text-align: left;
+}
+
+.kramkit-csp .kramkit-csp-filters .admin__control-text {
+    width: 15rem;
+}
+
+.kramkit-csp .kramkit-csp-filter-actions {
+    align-items: center;
+    display: flex;
+    gap: 1.6rem;
+}
+
+.kramkit-csp .kramkit-csp-table-scroll {
+    overflow-x: auto;
+}
+
+.kramkit-csp .data-grid {
+    min-width: 115rem;
+}
+
+.kramkit-csp .data-grid td {
+    line-height: 1.6;
+    vertical-align: top;
+}
+
+.kramkit-csp .kramkit-csp-reference {
+    max-width: 20rem;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-csp .kramkit-csp-status {
+    border: 1px solid #ccc;
+    display: inline-block;
+    padding: .2rem .6rem;
+    white-space: nowrap;
+}
+
+.kramkit-csp .kramkit-csp-status-active {
+    background: #e5efe5;
+    border-color: #8bad8b;
+    color: #185a18;
+}
+
+.kramkit-csp .kramkit-csp-status-scheduled {
+    background: #e8f0f6;
+    border-color: #91b1ca;
+    color: #1d4d71;
+}
+
+.kramkit-csp .kramkit-csp-status-revoked,
+.kramkit-csp .kramkit-csp-status-expired {
+    background: #f3f3f3;
+    color: #555;
+}
+
+.kramkit-csp .kramkit-csp-revoke {
+    min-width: 11rem;
+}
+
+.kramkit-csp .kramkit-csp-revoke label {
+    display: block;
+    font-size: 1.2rem;
+    margin-bottom: .8rem;
+}
+
+.kramkit-csp .kramkit-csp-pagination {
+    align-items: center;
+    display: flex;
+    gap: 1.6rem;
+    justify-content: flex-end;
+    margin: 1.6rem 0 3.2rem;
+}
+
+.kramkit-csp #kramkit-csp-create {
+    border-top: 1px solid #d6d6d6;
+    margin-top: 3.2rem;
+    padding-top: 2.4rem;
+    scroll-margin-top: 2rem;
+}
+
+.kramkit-csp .kramkit-csp-create-form {
+    max-width: 100rem;
+}
+
+.kramkit-csp .kramkit-csp-create-form .note {
+    color: #555;
+    font-size: 1.2rem;
+    line-height: 1.5;
+    margin-top: .6rem;
+}
+
+.kramkit-csp .kramkit-csp-explain {
+    border: 1px solid #d6d6d6;
+    margin: 2rem 0 3rem;
+    padding: 1.6rem;
+}
+
+.kramkit-csp .kramkit-csp-explain summary {
+    cursor: pointer;
+    font-size: 1.8rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.kramkit-csp .kramkit-csp-simulation-summary {
+    display: grid;
+    gap: .8rem 1.6rem;
+    grid-template-columns: max-content 1fr;
+}
+
+.kramkit-csp .kramkit-csp-simulation-summary dd {
+    margin: 0;
+}
+
+.kramkit-csp .data-grid.kramkit-csp-candidates {
+    min-width: 0;
+}
+
+.kramkit-csp .kramkit-csp-replacement,
+.kramkit-csp .kramkit-csp-renewal {
+    border: 2px solid #adadad;
+    margin: 2rem 0;
+    padding: 2rem;
+}
+
+.kramkit-csp .kramkit-csp-workbench-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.kramkit-csp .kramkit-csp-renewal-terms {
+    display: grid;
+    gap: 1.6rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(32rem, 100%), 1fr));
+}
+
+.kramkit-csp .kramkit-csp-renewal-terms .note {
+    margin: .6rem 0 0;
+}
+
+.kramkit-csp .kramkit-csp-confirm {
+    flex-basis: 100%;
+}
+
+@media (max-width: 900px) {
+    .kramkit-csp .kramkit-csp-filters {
+        align-items: stretch;
+    }
+
+    .kramkit-csp .kramkit-csp-filters .admin__field {
+        flex: 1 1 20rem;
+    }
+
+    .kramkit-csp .kramkit-csp-filters .admin__control-text,
+    .kramkit-csp .kramkit-csp-filters select {
+        width: 100%;
+    }
+}

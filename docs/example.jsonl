@@ -1,0 +1,2 @@
+{"website_id":1,"external_source":"atlas","external_id":"contract-71-line-1","operation":"upsert","revision":1,"customer_id":123,"sku":"EXAMPLE-SIMPLE","currency_code":"EUR","price_type":"fixed","price_value":"24.00","min_qty":"1","reference":"Contract-71"}
+{"website_id":1,"external_source":"atlas","external_id":"contract-71-line-2","operation":"upsert","revision":1,"customer_id":123,"sku":"EXAMPLE-SIMPLE","currency_code":"EUR","price_type":"percent","price_value":"30","min_qty":"5","reference":"Contract-71"}

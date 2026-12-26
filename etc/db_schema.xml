@@ -1,0 +1,180 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_price_list_scope" resource="default" engine="innodb" comment="Shared Price List Revision Counters">
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="varchar" name="code" length="32" nullable="false" comment="List Code"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" default="0" comment="Last Revision"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="website_id"/>
+            <column name="code"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_PRICE_LIST_SCOPE_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID"
+                    table="kramkit_price_list_scope" column="website_id" referenceTable="store_website"
+                    referenceColumn="website_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_price_list" resource="default" engine="innodb" comment="Shared Price List Revisions">
+        <column xsi:type="int" name="list_id" unsigned="true" identity="true" nullable="false" comment="Price List Revision ID"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="varchar" name="code" length="32" nullable="false" comment="List Code"/>
+        <column xsi:type="varchar" name="name" length="80" nullable="false" comment="List Name"/>
+        <column xsi:type="varchar" name="currency_code" length="3" nullable="false" comment="Website Base Currency"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Revision Number"/>
+        <column xsi:type="int" name="previous_id" unsigned="true" nullable="true" comment="Previous Active Revision"/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false" comment="Review Status"/>
+        <column xsi:type="smallint" name="member_count" unsigned="true" nullable="false" comment="Original Customer Count"/>
+        <column xsi:type="smallint" name="row_count" unsigned="true" nullable="false" comment="Original Price Count"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Submitted At UTC"/>
+        <column xsi:type="int" name="created_by" unsigned="true" nullable="false" comment="Submitted By"/>
+        <column xsi:type="datetime" name="reviewed_at" nullable="true" comment="Reviewed At UTC"/>
+        <column xsi:type="int" name="reviewed_by" unsigned="true" nullable="true" comment="Reviewed By"/>
+        <column xsi:type="datetime" name="retired_at" nullable="true" comment="Retired At UTC"/>
+        <column xsi:type="int" name="retired_by" unsigned="true" nullable="true" comment="Retired By"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="list_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_PRICE_LIST_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID"
+                    table="kramkit_price_list" column="website_id" referenceTable="store_website"
+                    referenceColumn="website_id" onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_PRICE_LIST_WEBSITE_ID_CODE_REVISION">
+            <column name="website_id"/>
+            <column name="code"/>
+            <column name="revision"/>
+        </constraint>
+    </table>
+    <table name="kramkit_price_list_member" resource="default" engine="innodb" comment="Assigned Price List Buyers">
+        <column xsi:type="int" name="list_id" unsigned="true" nullable="false" comment="Price List Revision ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Buyer ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="list_id"/>
+            <column name="customer_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_PRICE_LIST_MEMBER_LIST_ID_KRAMKIT_PRICE_LIST_LIST_ID"
+                    table="kramkit_price_list_member" column="list_id" referenceTable="kramkit_price_list"
+                    referenceColumn="list_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_PRICE_LIST_MEMBER_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID"
+                    table="kramkit_price_list_member" column="customer_id" referenceTable="customer_entity"
+                    referenceColumn="entity_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_PRICE_LIST_MEMBER_CUSTOMER_ID" indexType="btree">
+            <column name="customer_id"/>
+        </index>
+    </table>
+    <table name="kramkit_customer_price" resource="default" engine="innodb" comment="Customer Price Agreements">
+        <column xsi:type="int" name="agreement_id" unsigned="true" nullable="false" identity="true"
+                comment="Agreement ID"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="true" comment="Individual Customer ID"/>
+        <column xsi:type="int" name="price_list_id" unsigned="true" nullable="true" comment="Shared Price List Revision ID"/>
+        <column xsi:type="varchar" name="list_sku" length="64" nullable="true" comment="Submitted List SKU"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="varchar" name="currency_code" length="3" nullable="false" comment="Base Currency Code"/>
+        <column xsi:type="decimal" name="min_qty" precision="12" scale="4" unsigned="true" nullable="false"
+                default="1.0000" comment="Minimum Quantity"/>
+        <column xsi:type="varchar" name="price_type" length="7" nullable="false" comment="Price Type"/>
+        <column xsi:type="decimal" name="price_value" precision="12" scale="4" unsigned="true" nullable="false"
+                comment="Price Value"/>
+        <column xsi:type="datetime" name="starts_at" nullable="true" comment="Inclusive UTC Start"/>
+        <column xsi:type="datetime" name="ends_at" nullable="true" comment="Exclusive UTC End"/>
+        <column xsi:type="varchar" name="reference" length="64" nullable="true" comment="Agreement Reference"/>
+        <column xsi:type="int" name="replaces_id" unsigned="true" nullable="true" comment="Previous Agreement ID"/>
+        <column xsi:type="int" name="renews_id" unsigned="true" nullable="true" comment="Renewed Agreement ID"/>
+        <column xsi:type="varchar" name="external_source" length="32" nullable="true" comment="ERP Source"/>
+        <column xsi:type="varchar" name="external_id" length="64" nullable="true" comment="ERP Contract Key"/>
+        <column xsi:type="int" name="external_revision" unsigned="true" nullable="true" comment="ERP Revision"/>
+        <column xsi:type="varchar" name="batch_id" length="32" nullable="true" comment="Import Batch ID"/>
+        <column xsi:type="int" name="batch_size" unsigned="true" nullable="true" comment="Original Import Row Count"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created At UTC"/>
+        <column xsi:type="int" name="created_by" unsigned="true" nullable="false" comment="Creator ID"/>
+        <column xsi:type="datetime" name="revoked_at" nullable="true" comment="Revoked At UTC"/>
+        <column xsi:type="int" name="revoked_by" unsigned="true" nullable="true" comment="Revoker ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="agreement_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_CUSTOMER_PRICE_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID"
+                    table="kramkit_customer_price" column="website_id" referenceTable="store_website"
+                    referenceColumn="website_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_CUSTOMER_PRICE_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID"
+                    table="kramkit_customer_price" column="customer_id" referenceTable="customer_entity"
+                    referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_CSTR_PRICE_PRD_ID_CAT_PRD_ENTT_ENTT_ID"
+                    table="kramkit_customer_price" column="product_id" referenceTable="catalog_product_entity"
+                    referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_CUSTOMER_PRICE_PRICE_LIST_ID_KRAMKIT_PRICE_LIST_LIST_ID"
+                    table="kramkit_customer_price" column="price_list_id" referenceTable="kramkit_price_list"
+                    referenceColumn="list_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_CUSTOMER_PRICE_PRICE_LIST_ID_PRODUCT_ID" indexType="btree">
+            <column name="price_list_id"/>
+            <column name="product_id"/>
+        </index>
+        <index referenceId="KRAMKIT_CSTR_PRICE_WS_ID_CSTR_ID_PRD_ID_REVOKED_AT_MIN_QTY" indexType="btree">
+            <column name="website_id"/>
+            <column name="customer_id"/>
+            <column name="product_id"/>
+            <column name="revoked_at"/>
+            <column name="min_qty"/>
+        </index>
+        <index referenceId="KRAMKIT_CUSTOMER_PRICE_RENEWS_ID_REVOKED_AT" indexType="btree">
+            <column name="renews_id"/>
+            <column name="revoked_at"/>
+        </index>
+        <index referenceId="KRAMKIT_CUSTOMER_PRICE_REVOKED_AT_ENDS_AT" indexType="btree">
+            <column name="revoked_at"/>
+            <column name="ends_at"/>
+        </index>
+        <index referenceId="KRAMKIT_CUSTOMER_PRICE_REVOKED_AT_STARTS_AT" indexType="btree">
+            <column name="revoked_at"/>
+            <column name="starts_at"/>
+        </index>
+        <index referenceId="KRAMKIT_CUSTOMER_PRICE_EXTERNAL_SOURCE" indexType="btree">
+            <column name="external_source"/>
+        </index>
+        <index referenceId="KRAMKIT_CUSTOMER_PRICE_BATCH_ID" indexType="btree">
+            <column name="batch_id"/>
+        </index>
+        <index referenceId="KRAMKIT_CUSTOMER_PRICE_CUSTOMER_ID" indexType="btree">
+            <column name="customer_id"/>
+        </index>
+        <index referenceId="KRAMKIT_CUSTOMER_PRICE_PRODUCT_ID" indexType="btree">
+            <column name="product_id"/>
+        </index>
+    </table>
+    <table name="kramkit_price_sync" resource="default" engine="innodb" comment="Latest Accepted Customer Price Revisions">
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="varchar" name="external_source" length="32" nullable="false" comment="ERP Source"/>
+        <column xsi:type="varchar" name="external_id" length="64" nullable="false" comment="ERP Contract Key"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" default="0" comment="Last Accepted Revision"/>
+        <column xsi:type="varchar" name="operation" length="8" nullable="false" comment="Operation"/>
+        <column xsi:type="varchar" name="fingerprint" length="64" nullable="false" comment="Normalized Payload Digest"/>
+        <column xsi:type="int" name="agreement_id" unsigned="true" nullable="true" comment="Last Agreement ID"/>
+        <column xsi:type="smallint" name="actor_type" unsigned="true" nullable="false" comment="Magento Actor Type or Zero for CLI"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="false" comment="Actor ID"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Accepted At UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="website_id"/>
+            <column name="external_source"/>
+            <column name="external_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_PRICE_SYNC_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID"
+                    table="kramkit_price_sync" column="website_id" referenceTable="store_website"
+                    referenceColumn="website_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_price_digest" resource="default" engine="innodb" comment="Last Price Expiration Digest Attempt">
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="date" name="delivery_day" nullable="false" comment="Attempt Day UTC"/>
+        <column xsi:type="datetime" name="started_at" nullable="false" comment="Started At UTC"/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false" comment="Transport State"/>
+        <column xsi:type="int" name="row_count" unsigned="true" nullable="false" comment="Expiring Prices"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="website_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_PRICE_DIGEST_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID"
+                    table="kramkit_price_digest" column="website_id" referenceTable="store_website"
+                    referenceColumn="website_id" onDelete="CASCADE"/>
+    </table>
+    <table name="quote_item" resource="checkout">
+        <column xsi:type="int" name="kramkit_price_id" unsigned="true" nullable="true" comment="Price Agreement ID"/>
+    </table>
+    <table name="sales_order_item" resource="sales">
+        <column xsi:type="int" name="kramkit_price_id" unsigned="true" nullable="true" comment="Price Agreement ID"/>
+    </table>
+</schema>

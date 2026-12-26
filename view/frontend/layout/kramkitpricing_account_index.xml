@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="customer_account"/>
+    <head>
+        <title>My Prices</title>
+        <script src="KramKit_CustomerSpecificPricing::js/price-book.js"/>
+        <css src="KramKit_CustomerSpecificPricing::css/my-prices.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\CustomerSpecificPricing\Block\Account\MyPrices"
+                   name="kramkit.customer.my.prices" cacheable="false"
+                   template="KramKit_CustomerSpecificPricing::account/my-prices.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

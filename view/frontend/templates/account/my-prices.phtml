@@ -1,0 +1,214 @@
+<?php
+/** @var \KramKit\CustomerSpecificPricing\Block\Account\MyPrices $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$book = $block->getBook();
+$quantity = $book['quantity'] ?? '1';
+$items = $book['items'] ?? [];
+$next = $book['next_after'] ?? null;
+$sku = $block->getSku();
+$after = $block->getAfter();
+$quickOrder = $block->isQuickOrderEnabled();
+$retrySheet = $quickOrder ? $block->getRetrySheet() : '';
+$sheetHelp = 'kramkit-quick-order-help';
+if ($retrySheet !== '') {
+    $sheetHelp .= ' kramkit-quick-order-retry-note';
+}
+$hasRows = !$block->hasQueryError() && $items;
+$formKey = $quickOrder || $hasRows ? $block->getFormKey() : '';
+$reviewUrl = $quickOrder ? $block->getUrl('kramkitpricing/account/review', ['_nosid' => true]) : '';
+?>
+<div class="kramkit-my-prices">
+    <?php if ($quickOrder): ?>
+        <p>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('kramkitpricing/account/variants', ['_nosid' => true])) ?>">
+                <?= $escaper->escapeHtml(__('Find variants by parent SKU')) ?>
+            </a>
+        </p>
+        <details class="kramkit-quick-order-panel"<?php if ($retrySheet !== ''): ?> open<?php endif; ?>>
+            <summary><?= $escaper->escapeHtml(__('Quick order from a sheet')) ?></summary>
+            <form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($reviewUrl) ?>"
+                  class="kramkit-quick-order-fields" aria-describedby="kramkit-quick-order-help">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                <?php if ($retrySheet !== ''): ?>
+                    <p id="kramkit-quick-order-retry-note">
+                        <?= $escaper->escapeHtml(__('Check the quantities from your previous quick order, then review the sheet again.')) ?>
+                    </p>
+                <?php endif; ?>
+                <p id="kramkit-quick-order-help">
+                    <?= $escaper->escapeHtml(__('Paste CSV or TSV, or upload a file. Use one exact SKU and quantity per line, with a period for decimals. The header sku,qty is optional. Limit 50 SKUs and 32 KiB.')) ?>
+                    <?= $escaper->escapeHtml(__('For configurable variants, use the header sku,qty,parent_sku. Enter the variant SKU first and the exact parent SKU third. Leave the parent SKU field empty for standalone products.')) ?>
+                </p>
+                <div class="kramkit-my-prices-field">
+                    <label for="kramkit-quick-order-sheet"><?= $escaper->escapeHtml(__('Paste CSV or TSV')) ?></label>
+                    <textarea id="kramkit-quick-order-sheet" name="sheet" rows="4" spellcheck="false"
+                              autocapitalize="off" aria-describedby="<?= $escaper->escapeHtmlAttr($sheetHelp) ?>"><?= $escaper->escapeHtml($retrySheet) ?></textarea>
+                </div>
+                <div class="kramkit-my-prices-field">
+                    <label for="kramkit-quick-order-upload"><?= $escaper->escapeHtml(__('Upload a CSV or TSV file')) ?></label>
+                    <input id="kramkit-quick-order-upload" type="file" name="upload" accept=".csv,.tsv"
+                           aria-describedby="kramkit-quick-order-help">
+                </div>
+                <button type="submit" class="action primary"><?= $escaper->escapeHtml(__('Review sheet')) ?></button>
+            </form>
+        </details>
+    <?php endif; ?>
+
+    <form method="get" action="<?= $escaper->escapeUrl($block->getAccountUrl()) ?>"
+          class="kramkit-my-prices-filters" aria-label="<?= $escaper->escapeHtmlAttr(__('Filter prices')) ?>">
+        <div class="kramkit-my-prices-field">
+            <label for="kramkit-price-sku"><?= $escaper->escapeHtml(__('Exact SKU')) ?></label>
+            <input id="kramkit-price-sku" type="text" name="sku" value="<?= $escaper->escapeHtmlAttr($sku) ?>"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('All SKUs')) ?>">
+        </div>
+        <div class="kramkit-my-prices-field">
+            <label for="kramkit-price-qty"><?= $escaper->escapeHtml(__('Quantity')) ?></label>
+            <input id="kramkit-price-qty" type="number" name="qty" value="<?= $escaper->escapeHtmlAttr($quantity) ?>"
+                   inputmode="decimal" min="0.0001" max="99999999.9999" step="0.0001" required>
+        </div>
+        <div class="kramkit-my-prices-filter-actions">
+            <button type="submit" class="action primary"><?= $escaper->escapeHtml(__('Apply filters')) ?></button>
+            <?php if ($sku !== '' || $quantity !== '1' || $after > 0): ?>
+                <a href="<?= $escaper->escapeUrl($block->getAccountUrl()) ?>"><?= $escaper->escapeHtml(__('Clear filters')) ?></a>
+            <?php endif; ?>
+        </div>
+    </form>
+
+    <?php if ($block->hasQueryError()): ?>
+        <div class="message error" role="alert">
+            <div><?= $escaper->escapeHtml(__('Enter an exact SKU or adjust the quantity, then apply your filters again.')) ?></div>
+        </div>
+    <?php elseif (!$items): ?>
+        <p class="kramkit-my-prices-empty"><?= $escaper->escapeHtml(__('No prices match your current filters.')) ?></p>
+    <?php else: ?>
+        <?php $cartReturn = $block->getCartReturn(); ?>
+        <div class="kramkit-my-prices-results">
+            <h2><?= $escaper->escapeHtml(__('Unit prices at quantity %1', $block->formatQuantity($quantity))) ?></h2>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('kramkitpricing/account/export')) ?>"
+                  class="kramkit-my-prices-export">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                <input type="hidden" name="sku" value="<?= $escaper->escapeHtmlAttr($sku) ?>">
+                <input type="hidden" name="qty" value="<?= $escaper->escapeHtmlAttr($quantity) ?>">
+                <input type="hidden" name="after" value="<?= $escaper->escapeHtmlAttr((string)$after) ?>">
+                <div class="kramkit-my-prices-export-actions">
+                    <button type="submit" class="action" aria-describedby="kramkit-price-export-basis">
+                        <?= $escaper->escapeHtml(__('Download CSV')) ?>
+                    </button>
+                    <?php if ($next !== null || $after > 0): ?>
+                        <label for="kramkit-price-export-all">
+                            <input id="kramkit-price-export-all" type="checkbox" name="scope" value="all">
+                            <?= $escaper->escapeHtml(__('Include all matching items')) ?>
+                        </label>
+                    <?php endif; ?>
+                </div>
+                <small id="kramkit-price-export-basis">
+                    <?= $escaper->escapeHtml($book['includes_tax']
+                        ? __('CSV prices use %1 incl. tax.', $book['currency'])
+                        : __('CSV prices use %1 excl. tax.', $book['currency'])) ?>
+                </small>
+            </form>
+        </div>
+
+        <?php if ($quickOrder): ?>
+            <form id="kramkit-quick-order-rows" method="post" action="<?= $escaper->escapeUrl($reviewUrl) ?>"
+                  class="kramkit-quick-order-selection" aria-describedby="kramkit-quick-order-selection-help">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                <p id="kramkit-quick-order-selection-help">
+                    <?= $escaper->escapeHtml(__('To order several items on this page, enter the quantities to add. Leave other quantities blank.')) ?>
+                </p>
+                <button type="submit" class="action"><?= $escaper->escapeHtml(__('Review selected items')) ?></button>
+            </form>
+        <?php endif; ?>
+
+        <ul class="kramkit-my-prices-list" role="list">
+            <?php foreach (array_values($items) as $index => $item): ?>
+                <?php $hasCurrent = $item['unit_price'] !== null; ?>
+                <?php $itemQuantity = $block->formatQuantity($item['quantity']); ?>
+                <li class="kramkit-my-prices-item">
+                    <div class="kramkit-my-prices-product">
+                        <h3>
+                            <a href="<?= $escaper->escapeUrl($item['product']->getProductUrl()) ?>">
+                                <?= $escaper->escapeHtml($item['name']) ?>
+                            </a>
+                        </h3>
+                        <p><?= $escaper->escapeHtml(__('SKU %1', $item['sku'])) ?></p>
+                    </div>
+                    <div class="kramkit-my-prices-offer">
+                        <?php if ($hasCurrent): ?>
+                            <p class="kramkit-my-prices-amount"><?= $escaper->escapeHtml($block->getUnitPriceText(
+                                $item['product'], $item['unit_price'], $book['includes_tax']
+                            )) ?></p>
+                            <?php if ($item['ends_at'] !== null): ?>
+                                <?php $end = $block->getExpiry($item['ends_at']); ?>
+                                <p class="kramkit-my-prices-expiry">
+                                    <?= $escaper->escapeHtml(__('Price ends')) ?>
+                                    <time datetime="<?= $escaper->escapeHtmlAttr($end->format(DATE_ATOM)) ?>">
+                                        <?= $escaper->escapeHtml($block->formatDate($end, IntlDateFormatter::MEDIUM, true)) ?>
+                                    </time>
+                                </p>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <p><?= $escaper->escapeHtml(__('Your price starts at a higher quantity.')) ?></p>
+                        <?php endif; ?>
+                        <?php if ($item['breaks']): ?>
+                            <dl class="kramkit-my-prices-breaks">
+                                <?php foreach ($item['breaks'] as $step): ?>
+                                    <?php $breakQuantity = $block->formatQuantity($step['quantity']); ?>
+                                    <div>
+                                        <dt>
+                                            <a href="<?= $escaper->escapeUrl($block->getBreakUrl($item['sku'], $step['quantity'])) ?>"
+                                               aria-label="<?= $escaper->escapeHtmlAttr(__('From %1 units for %2', $breakQuantity, $item['name'])) ?>">
+                                                <?= $escaper->escapeHtml(__('From %1 units', $breakQuantity)) ?>
+                                            </a>
+                                        </dt>
+                                        <dd><?= $escaper->escapeHtml($block->getUnitPriceText(
+                                            $item['product'], $step['unit_price'], $book['includes_tax']
+                                        )) ?></dd>
+                                    </div>
+                                <?php endforeach; ?>
+                            </dl>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($hasCurrent || $quickOrder): ?>
+                        <div class="kramkit-quick-order-item-actions">
+                            <?php if ($hasCurrent): ?>
+                                <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('checkout/cart/add')) ?>"
+                                      class="kramkit-my-prices-add">
+                                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                    <input type="hidden" name="product" value="<?= $escaper->escapeHtmlAttr((string)$item['product']->getId()) ?>">
+                                    <input type="hidden" name="qty" value="<?= $escaper->escapeHtmlAttr($itemQuantity) ?>">
+                                    <input type="hidden" name="uenc" value="<?= $escaper->escapeHtmlAttr($cartReturn) ?>">
+                                    <button type="submit" class="action primary"
+                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Add to Cart — %1, quantity %2', $item['name'], $itemQuantity)) ?>">
+                                        <?= $escaper->escapeHtml(__('Add to Cart')) ?>
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if ($quickOrder): ?>
+                                <div class="kramkit-my-prices-field kramkit-quick-order-quantity">
+                                    <label for="kramkit-quick-order-qty-<?= (int)$index ?>"><?= $escaper->escapeHtml(__('Quick order quantity')) ?></label>
+                                    <input type="hidden" form="kramkit-quick-order-rows" name="rows[<?= (int)$index ?>][sku]"
+                                           value="<?= $escaper->escapeHtmlAttr($item['sku']) ?>">
+                                    <input id="kramkit-quick-order-qty-<?= (int)$index ?>" type="number"
+                                           form="kramkit-quick-order-rows" name="rows[<?= (int)$index ?>][qty]"
+                                           inputmode="decimal" min="0.0001" max="99999999.9999" step="0.0001"
+                                           aria-label="<?= $escaper->escapeHtmlAttr(__('Quick order quantity for SKU %1', $item['sku'])) ?>">
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+
+    <?php if ($after > 0 || $next !== null): ?>
+        <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Price pages')) ?>" class="kramkit-my-prices-pages">
+            <?php if ($after > 0): ?>
+                <a href="<?= $escaper->escapeUrl($block->getPageUrl(0)) ?>"><?= $escaper->escapeHtml(__('Start over')) ?></a>
+            <?php endif; ?>
+            <?php if ($next !== null): ?>
+                <a href="<?= $escaper->escapeUrl($block->getPageUrl($next)) ?>" rel="next"><?= $escaper->escapeHtml(__('Next page')) ?></a>
+            <?php endif; ?>
+        </nav>
+    <?php endif; ?>
+</div>

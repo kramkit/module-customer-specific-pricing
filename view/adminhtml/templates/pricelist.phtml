@@ -1,0 +1,131 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\CustomerSpecificPricing\Block\Adminhtml\PriceList $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$route = 'customerpricing/pricelist/index';
+$screen = $block->getScreen();
+?>
+<div class="kramkit-price-lists">
+    <div class="kramkit-price-lists-toolbar">
+        <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Customer pricing navigation')) ?>">
+            <?php if ($screen !== 'history'): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl($route)) ?>"><?= $escaper->escapeHtml(__('Back to price lists')) ?></a>
+            <?php endif; ?>
+            <?php if ($block->canViewAgreements()): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/agreement/index')) ?>"><?= $escaper->escapeHtml(__('Customer-Specific Pricing')) ?></a>
+            <?php endif; ?>
+        </nav>
+        <?php if ($screen === 'history' && $block->canSubmit()): ?>
+            <a class="action-primary" href="<?= $escaper->escapeUrl($block->getUrl($route, ['new' => '1'])) ?>">
+                <?= $escaper->escapeHtml(__('New price list')) ?>
+            </a>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($screen !== 'history'): ?>
+        <?= /* @noEscape */ $block->getChildHtml($screen) ?>
+    <?php else: ?>
+        <?php $history = $block->getHistory(); ?>
+        <section aria-labelledby="price-list-history-heading">
+            <h2 id="price-list-history-heading"><?= $escaper->escapeHtml(__('Revision history')) ?></h2>
+            <p id="price-list-history-filter-hint"><?= $escaper->escapeHtml(__('Customer ID matches the assignment recorded for each revision. Exact SKU matches the original SKU in the submitted price rows.')) ?></p>
+            <form class="kramkit-price-lists-filters" method="get" action="<?= $escaper->escapeUrl($block->getUrl($route)) ?>"
+                  aria-describedby="price-list-history-filter-hint">
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-website-filter"><?= $escaper->escapeHtml(__('Website')) ?></label>
+                    <select class="admin__control-select" id="price-list-website-filter" name="website_id">
+                        <option value=""><?= $escaper->escapeHtml(__('All websites')) ?></option>
+                        <?php foreach ($block->getWebsiteOptions() as $websiteId => $website): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr((string) $websiteId) ?>"
+                                <?= (string) $websiteId === $block->getFilter('website_id') ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($website['name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-code-filter"><?= $escaper->escapeHtml(__('Exact list code')) ?></label>
+                    <input class="admin__control-text" type="text" id="price-list-code-filter" name="code" maxlength="32"
+                           value="<?= $escaper->escapeHtmlAttr($block->getFilter('code')) ?>"/>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-customer-filter"><?= $escaper->escapeHtml(__('Customer ID')) ?></label>
+                    <input class="admin__control-text" type="text" id="price-list-customer-filter" name="customer_id" inputmode="numeric"
+                           value="<?= $escaper->escapeHtmlAttr($block->getFilter('customer_id')) ?>"/>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-sku-filter"><?= $escaper->escapeHtml(__('Exact SKU')) ?></label>
+                    <input class="admin__control-text" type="text" id="price-list-sku-filter" name="sku"
+                           value="<?= $escaper->escapeHtmlAttr($block->getFilter('sku')) ?>"/>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-status-filter"><?= $escaper->escapeHtml(__('Status')) ?></label>
+                    <select class="admin__control-select" id="price-list-status-filter" name="status">
+                        <option value=""><?= $escaper->escapeHtml(__('All statuses')) ?></option>
+                        <?php foreach ($block->getStatusOptions() as $status => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($status) ?>" <?= $status === $block->getFilter('status') ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Filter revisions')) ?></button>
+                <a href="<?= $escaper->escapeUrl($block->getUrl($route)) ?>"><?= $escaper->escapeHtml(__('Reset filters')) ?></a>
+            </form>
+            <?php if ($error = $block->getError()): ?>
+                <div class="message message-error"><div><?= $escaper->escapeHtml($error) ?></div></div>
+            <?php else: ?>
+                <div class="kramkit-price-lists-scroll">
+                    <table class="data-grid">
+                        <caption class="abs-visually-hidden"><?= $escaper->escapeHtml(__('Shared price list revisions')) ?></caption>
+                        <thead>
+                            <tr>
+                                <?php foreach ([__('Price list'), __('Website'), __('Revision'), __('Status'), __('Customers'), __('Price rows'), __('Submitted (UTC)'), __('Action')] as $column): ?>
+                                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($column) ?></th>
+                                <?php endforeach; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (!$history): ?>
+                                <tr><td class="empty-text" colspan="8"><?= $escaper->escapeHtml(__('No price list revisions match these filters.')) ?></td></tr>
+                            <?php endif; ?>
+                            <?php foreach ($history as $entry): ?>
+                                <tr>
+                                    <th scope="row">
+                                        <?= $escaper->escapeHtml($entry['name']) ?>
+                                        <small class="kramkit-price-lists-subtitle"><code><?= $escaper->escapeHtml($entry['code']) ?></code></small>
+                                    </th>
+                                    <td><?= $escaper->escapeHtml($block->getWebsiteName((int) $entry['website_id'])) ?></td>
+                                    <td><?= $escaper->escapeHtml((string) $entry['revision']) ?></td>
+                                    <td><span class="kramkit-price-lists-status" data-status="<?= $escaper->escapeHtmlAttr($entry['status']) ?>"><?= $escaper->escapeHtml($block->getStatus($entry['status'])) ?></span></td>
+                                    <td><?= $escaper->escapeHtml((string) $entry['member_count']) ?></td>
+                                    <td><?= $escaper->escapeHtml((string) $entry['row_count']) ?></td>
+                                    <td>
+                                        <?= $escaper->escapeHtml($entry['created_at']) ?>
+                                        <small class="kramkit-price-lists-subtitle"><?= $escaper->escapeHtml(__('Admin #%1', $entry['created_by'])) ?></small>
+                                    </td>
+                                    <td>
+                                        <a href="<?= $escaper->escapeUrl($block->getUrl($route, ['list_id' => $entry['list_id']])) ?>"
+                                           aria-label="<?= $escaper->escapeHtmlAttr(__('Open %1, revision %2', $entry['name'], $entry['revision'])) ?>"><?= $escaper->escapeHtml(__('Open revision')) ?></a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php if ($block->getPageNumber() > 1 || $block->hasNextPage()): ?>
+                    <nav class="kramkit-price-lists-pagination" aria-label="<?= $escaper->escapeHtmlAttr(__('Price list history pages')) ?>">
+                        <?php if ($block->getPageNumber() > 1): ?>
+                            <a href="<?= $escaper->escapeUrl($block->getPageUrl($block->getPageNumber() - 1)) ?>"><?= $escaper->escapeHtml(__('Previous')) ?></a>
+                        <?php endif; ?>
+                        <span><?= $escaper->escapeHtml(__('Page %1', $block->getPageNumber())) ?></span>
+                        <?php if ($block->hasNextPage()): ?>
+                            <a href="<?= $escaper->escapeUrl($block->getPageUrl($block->getPageNumber() + 1)) ?>"><?= $escaper->escapeHtml(__('Next')) ?></a>
+                        <?php endif; ?>
+                    </nav>
+                <?php endif; ?>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,24 @@
+<!--@subject {{trans "Price Expiration Digest"}} @-->
+<!--@vars {
+"var website_name":"Website Name",
+"var days":"Look-Ahead Window in Days",
+"var as_of":"Window Start (UTC)",
+"var cutoff":"Window End (UTC)",
+"var earliest":"Next Expiration (UTC)",
+"var manual_count":"Manual Agreements",
+"var external_count":"External Agreements",
+"var shared_count":"Shared Price List Entries",
+"var total_count":"Total Expirations"
+} @-->
+<h1>{{trans "Price Expiration Digest"}}</h1>
+<p><strong>{{trans "Website"}}</strong> {{var website_name|escape}}</p>
+<p><strong>{{trans "Look-ahead window"}}</strong> {{trans "%days days" days=$days}}<br>
+    {{trans "From %as_of UTC through %cutoff UTC" as_of=$as_of cutoff=$cutoff}}</p>
+<ul>
+    <li>{{trans "Manual agreements"}} <strong>{{var manual_count|escape}}</strong></li>
+    <li>{{trans "External agreements"}} <strong>{{var external_count|escape}}</strong></li>
+    <li>{{trans "Shared price list entries"}} <strong>{{var shared_count|escape}}</strong></li>
+    <li>{{trans "Total expirations"}} <strong>{{var total_count|escape}}</strong></li>
+</ul>
+<p><strong>{{trans "Next expiration"}}</strong> {{trans "%earliest UTC" earliest=$earliest}}</p>
+<p>{{trans "Review the expiring prices in Magento Admin under Catalog > Price Expirations."}}</p>

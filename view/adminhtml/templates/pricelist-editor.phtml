@@ -1,0 +1,120 @@
+<?php
+declare(strict_types=1);
+
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \KramKit\CustomerSpecificPricing\Block\Adminhtml\PriceList $screen */
+$screen = $block->getParentBlock();
+$draft = $screen->getDraft();
+?>
+<?php if ($draft === null): ?>
+    <div class="message message-error"><div><?= $escaper->escapeHtml($screen->getError()) ?></div></div>
+<?php else: ?>
+    <?php
+    $websites = $screen->getWebsiteOptions();
+    $isRevision = (int) $draft['previous_id'] > 0;
+    $website = $websites[(int) $draft['website_id']] ?? null;
+    ?>
+    <section aria-labelledby="price-list-editor-heading">
+        <h2 id="price-list-editor-heading"><?= $escaper->escapeHtml($isRevision ? __('Prepare a new revision') : __('Create a price list')) ?></h2>
+        <?php if ($isRevision): ?>
+            <p><?= $escaper->escapeHtml(__('Edit the complete customer assignment and price rows for the replacement revision.')) ?>
+                <a href="<?= $escaper->escapeUrl($screen->getUrl('customerpricing/pricelist/index', ['list_id' => $draft['previous_id']])) ?>"><?= $escaper->escapeHtml(__('Open active revision #%1', $draft['previous_id'])) ?></a>
+            </p>
+        <?php endif; ?>
+        <form class="form-inline kramkit-price-lists-editor" method="post"
+              action="<?= $escaper->escapeUrl($screen->getUrl('customerpricing/pricelist/submit')) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($screen->getFormKey()) ?>"/>
+            <input type="hidden" name="previous_id" value="<?= $escaper->escapeHtmlAttr($draft['previous_id'] ?: '0') ?>"/>
+            <fieldset class="admin__fieldset">
+                <legend class="admin__legend"><span><?= $escaper->escapeHtml(__('List details')) ?></span></legend>
+                <div class="admin__field">
+                    <?php if ($isRevision): ?>
+                        <span class="admin__field-label"><?= $escaper->escapeHtml(__('Website')) ?></span>
+                        <div class="admin__field-control">
+                            <span><?= $escaper->escapeHtml($screen->getWebsiteName((int) $draft['website_id'])) ?></span>
+                            <input type="hidden" name="website_id" value="<?= $escaper->escapeHtmlAttr($draft['website_id']) ?>"/>
+                        </div>
+                    <?php else: ?>
+                        <label class="admin__field-label" for="price-list-website"><?= $escaper->escapeHtml(__('Website')) ?></label>
+                        <div class="admin__field-control">
+                            <select class="admin__control-select" id="price-list-website" name="website_id" required>
+                                <option value=""><?= $escaper->escapeHtml(__('Select a website')) ?></option>
+                                <?php foreach ($websites as $id => $option): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr((string) $id) ?>"
+                                        <?= (string) $id === $draft['website_id'] ? 'selected' : '' ?>>
+                                        <?= $escaper->escapeHtml(__('%1 (%2)', $option['name'], $option['currency'])) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-code"><?= $escaper->escapeHtml(__('List code')) ?></label>
+                    <div class="admin__field-control">
+                        <input class="admin__control-text" id="price-list-code" name="code" type="text" required maxlength="32"
+                               pattern="[a-z0-9][a-z0-9_\-]{0,31}" aria-describedby="price-list-code-hint"
+                               value="<?= $escaper->escapeHtmlAttr($draft['code']) ?>" <?= $isRevision ? 'readonly' : '' ?>/>
+                        <p class="admin__field-note" id="price-list-code-hint"><?= $escaper->escapeHtml(__('Begin with a lowercase letter or digit. Use up to 32 lowercase letters, digits, underscores or hyphens.')) ?></p>
+                    </div>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-name"><?= $escaper->escapeHtml(__('List name')) ?></label>
+                    <div class="admin__field-control">
+                        <input class="admin__control-text" id="price-list-name" name="name" type="text" required
+                               aria-describedby="price-list-name-hint" value="<?= $escaper->escapeHtmlAttr($draft['name']) ?>"/>
+                        <p class="admin__field-note" id="price-list-name-hint"><?= $escaper->escapeHtml(__('Up to 80 characters.')) ?></p>
+                    </div>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-currency"><?= $escaper->escapeHtml(__('Base currency')) ?></label>
+                    <div class="admin__field-control">
+                        <input class="admin__control-text kramkit-price-lists-currency" id="price-list-currency" name="currency_code" type="text"
+                               required maxlength="3" pattern="[A-Z]{3}" aria-describedby="price-list-currency-hint"
+                               value="<?= $escaper->escapeHtmlAttr($draft['currency_code']) ?>" <?= $isRevision ? 'readonly' : '' ?>/>
+                        <p class="admin__field-note" id="price-list-currency-hint">
+                            <?php if ($isRevision && $website && $draft['currency_code'] !== $website['currency']): ?>
+                                <?= $escaper->escapeHtml(__('The website now uses %1. Retire the active revision before submitting a revision in the new currency.', $website['currency'])) ?>
+                            <?php elseif ($isRevision): ?>
+                                <?= $escaper->escapeHtml(__('This revision uses the active list’s currency.')) ?>
+                            <?php else: ?>
+                                <?= $escaper->escapeHtml(__('Enter the three-letter base currency shown next to the selected website.')) ?>
+                            <?php endif; ?>
+                        </p>
+                    </div>
+                </div>
+            </fieldset>
+            <fieldset class="admin__fieldset">
+                <legend class="admin__legend"><span><?= $escaper->escapeHtml(__('Customers and prices')) ?></span></legend>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-customers"><?= $escaper->escapeHtml(__('Customer IDs')) ?></label>
+                    <div class="admin__field-control">
+                        <textarea class="admin__control-textarea" id="price-list-customers" name="customer_ids" rows="3" required
+                                  aria-describedby="price-list-customers-hint"><?= $escaper->escapeHtml($draft['customer_ids']) ?></textarea>
+                        <p class="admin__field-note" id="price-list-customers-hint"><?= $escaper->escapeHtml(__('Enter 1 to 500 Magento customer IDs separated by commas.')) ?></p>
+                    </div>
+                </div>
+                <div class="admin__field">
+                    <label class="admin__field-label" for="price-list-csv"><?= $escaper->escapeHtml(__('Price rows (CSV)')) ?></label>
+                    <div class="admin__field-control">
+                        <textarea class="admin__control-textarea kramkit-price-lists-csv" id="price-list-csv" name="csv" rows="10"
+                                  wrap="off" spellcheck="false" required aria-describedby="price-list-csv-hint"><?= $escaper->escapeHtml($draft['csv']) ?></textarea>
+                        <p class="admin__field-note" id="price-list-csv-hint"><?= $escaper->escapeHtml(__('Paste up to 1,000 data rows of UTF-8 CSV, up to 1 MiB. Keep the header and every column. Enter fixed or percent for price type. Use UTC dates in YYYY-MM-DD HH:MM:SS format. Leave minimum quantity blank for 1. Dates and reference may be blank.')) ?></p>
+                        <details>
+                            <summary><?= $escaper->escapeHtml(__('Show example CSV')) ?></summary>
+                            <pre class="kramkit-price-lists-example"><?= $escaper->escapeHtml($screen->getCsvExample()) ?></pre>
+                        </details>
+                    </div>
+                </div>
+            </fieldset>
+            <div class="kramkit-price-lists-form-actions">
+                <label for="price-list-confirm-submit">
+                    <input type="checkbox" id="price-list-confirm-submit" name="confirm" value="1" required/>
+                    <?= $escaper->escapeHtml(__('I confirm these assignments and price rows are ready for another administrator to review.')) ?>
+                </label>
+                <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Submit for review')) ?></button>
+            </div>
+        </form>
+    </section>
+<?php endif; ?>

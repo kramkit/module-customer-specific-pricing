@@ -1,0 +1,3 @@
+website_id,customer_id,sku,currency_code,min_qty,price_type,price_value,starts_at,ends_at,reference
+1,123,EXAMPLE-SIMPLE,USD,1,fixed,49.9500,2027-01-01 00:00:00,2028-01-01 00:00:00,Agreement-A
+1,123,EXAMPLE-VIRTUAL,USD,10,percent,12.5000,,,Agreement-B

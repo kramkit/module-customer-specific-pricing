@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="customer_account"/>
+    <head>
+        <title>Review Quick Order</title>
+        <script src="KramKit_CustomerSpecificPricing::js/price-book.js"/>
+        <css src="KramKit_CustomerSpecificPricing::css/my-prices.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\CustomerSpecificPricing\Block\Account\MyPrices"
+                   name="kramkit.customer.quick.order" cacheable="false"
+                   template="KramKit_CustomerSpecificPricing::account/quick-order.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,50 @@
+type Query {
+    customerPriceBook(quantity: String = "1", sku: String = "", parent_sku: String = "", after: ID = "0", page_size: Int = 20): KramKitCustomerPriceBook!
+        @resolver(class: "KramKit\\CustomerSpecificPricing\\Model\\Resolver\\CustomerPriceBook")
+        @cache(cacheable: false)
+        @doc(description: "Current customer's paged My Prices book. Quantities and cursors are exact decimal strings. Requires an authenticated customer.")
+    customerSpecificPrices(skus: [String!]!, quantity: Float = 1): [KramKitCustomerUnitPrice!]!
+        @resolver(class: "KramKit\\CustomerSpecificPricing\\Model\\Resolver\\CustomerPrices")
+        @cache(cacheable: false)
+        @doc(description: "Winning customer prices for up to 50 exact standalone SKUs. Requires an authenticated customer.")
+    customerSpecificVariantPrice(parent_sku: String!, variant_sku: String!, quantity: Float = 1): KramKitCustomerUnitPrice
+        @resolver(class: "KramKit\\CustomerSpecificPricing\\Model\\Resolver\\CustomerVariantPrice")
+        @cache(cacheable: false)
+        @doc(description: "Winning price of a selected configurable child through its exact parent SKU. Requires an authenticated customer.")
+}
+
+type KramKitCustomerUnitPrice {
+    sku: String!
+    quantity: Float!
+    unit_price: Float! @doc(description: "Website base amount before cart rules, using the store's catalog tax basis.")
+    currency: String!
+    includes_tax: Boolean!
+}
+
+type KramKitCustomerPriceBook {
+    items: [KramKitCustomerPriceBookItem!]!
+    quantity: String!
+    currency: String! @doc(description: "Website base currency ISO code.")
+    includes_tax: Boolean! @doc(description: "Whether catalog input prices include tax.")
+    next_after: ID @doc(description: "Opaque decimal cursor to pass as after, or null at the end.")
+}
+
+type KramKitCustomerVariantOption {
+    label: String!
+    value: String!
+}
+
+type KramKitCustomerPriceBookItem {
+    variant_options: [KramKitCustomerVariantOption!]! @doc(description: "Store labels for a selected variant. Empty for standalone items.")
+    sku: String!
+    name: String!
+    quantity: String!
+    unit_price: Float @doc(description: "Winning base amount at the requested quantity, or null when only higher tiers win.")
+    breaks: [KramKitCustomerPriceBookBreak!]!
+    ends_at: String @doc(description: "UTC end of the current winning amount, or null for no known end or no current amount.")
+}
+
+type KramKitCustomerPriceBookBreak {
+    quantity: String!
+    unit_price: Float!
+}

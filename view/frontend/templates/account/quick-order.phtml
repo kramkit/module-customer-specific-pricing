@@ -1,0 +1,169 @@
+<?php
+/** @var \KramKit\CustomerSpecificPricing\Block\Account\MyPrices $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$review = $block->getReview();
+$items = $review['items'] ?? [];
+$currency = $review['currency'] ?? '';
+$total = $review['total'] ?? null;
+$error = $block->getReviewError();
+$token = $block->getReviewToken();
+$formKey = $block->getFormKey();
+?>
+<div class="kramkit-my-prices kramkit-quick-order-review">
+    <p><a href="<?= $escaper->escapeUrl($block->getAccountUrl()) ?>"><?= $escaper->escapeHtml(__('Back to My Prices')) ?></a></p>
+
+    <?php if ($error !== ''): ?>
+        <div class="message error" role="alert">
+            <div><?= $escaper->escapeHtml($error) ?></div>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($token === ''): ?>
+        <p><?= $escaper->escapeHtml(__('Edit the order sheet and review it again before adding items to your cart.')) ?></p>
+    <?php endif; ?>
+
+    <?php if ($items): ?>
+        <div class="kramkit-quick-order-price-basis">
+            <p>
+                <?= $escaper->escapeHtml($review['includes_tax']
+                    ? __('Reviewed prices include catalog tax and use the website base currency (%1).', $currency)
+                    : __('Reviewed prices exclude catalog tax and use the website base currency (%1).', $currency)) ?>
+            </p>
+            <p><?= $escaper->escapeHtml(__('Estimates round each unit price before multiplying. Final taxes, discounts, and cart rules are applied in the cart.')) ?></p>
+        </div>
+        <ul class="kramkit-my-prices-list" role="list">
+            <?php foreach ($items as $item): ?>
+                <?php
+                $hasIssue = $item['error'] !== '';
+                $parentSku = $item['parent_sku'] ?? '';
+                $parentName = $item['parent_name'] ?? '';
+                ?>
+                <li class="kramkit-quick-order-line">
+                    <h2>
+                        <span class="kramkit-variant-exact-text"><?= $escaper->escapeHtml($item['sku'] === ''
+                            ? __('Line %1', $item['line'])
+                            : __('Line %1 (%2)', $item['line'], $item['sku'])) ?></span>
+                    </h2>
+                    <?php if ($item['name'] !== ''): ?>
+                        <p><?= $escaper->escapeHtml($item['name']) ?></p>
+                    <?php endif; ?>
+                    <?php if ($hasIssue): ?>
+                        <p class="message error"><?= $escaper->escapeHtml($item['error']) ?></p>
+                    <?php endif; ?>
+                    <?php if (!$hasIssue || $item['qty'] !== '' || $parentSku !== ''): ?>
+                        <dl class="kramkit-quick-order-line-values">
+                            <?php if ($parentSku !== ''): ?>
+                                <div>
+                                    <dt><?= $escaper->escapeHtml(__('Parent SKU')) ?></dt>
+                                    <dd><bdi><?= $escaper->escapeHtml($parentSku) ?></bdi></dd>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!$hasIssue && $parentName !== ''): ?>
+                                <div>
+                                    <dt><?= $escaper->escapeHtml(__('Configurable product')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml($parentName) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!$hasIssue): ?>
+                                <?php foreach ($item['variant_options'] ?? [] as $option): ?>
+                                    <div class="kramkit-variant-option">
+                                        <dt><bdi><?= $escaper->escapeHtml($option['label']) ?></bdi></dt>
+                                        <dd><bdi><?= $escaper->escapeHtml($option['value']) ?></bdi></dd>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                            <?php if (!$hasIssue && $item['existing'] !== ''): ?>
+                                <div>
+                                    <dt><?= $escaper->escapeHtml(__('Already in cart')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml($item['existing']) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                            <?php if ($item['qty'] !== ''): ?>
+                                <div>
+                                    <dt><?= $escaper->escapeHtml(__('Quantity to add')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml($item['qty']) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!$hasIssue && $item['quantity'] !== ''): ?>
+                                <div>
+                                    <dt><?= $escaper->escapeHtml(__('Resulting quantity')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml($item['quantity']) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!$hasIssue && $item['unit_price'] !== null): ?>
+                                <div>
+                                    <dt><?= $escaper->escapeHtml(__('Unit price')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml(__('%1 %2', $currency, $block->formatReviewAmount($item['unit_price']))) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!$hasIssue && $item['total'] !== null): ?>
+                                <div>
+                                    <dt><?= $escaper->escapeHtml(__('Resulting line total')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml(__('%1 %2', $currency, $block->formatReviewAmount($item['total']))) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                        </dl>
+                    <?php endif; ?>
+                    <?php if (isset($item['suggestion'])): ?>
+                        <?php $suggestion = $item['suggestion']; ?>
+                        <p class="kramkit-quick-order-saving">
+                            <?= $escaper->escapeHtml(__(
+                                'With %1 units in your cart at %2 %3 each, the line would cost %2 %4 less.',
+                                $suggestion['quantity'], $currency, $suggestion['unit_price'], $suggestion['saving']
+                            )) ?>
+                        </p>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+
+    <?php if ($total !== null): ?>
+        <p class="kramkit-quick-order-total">
+            <?= $escaper->escapeHtml(__('Combined total for reviewed lines (%1)', $currency)) ?>
+            <strong><?= $escaper->escapeHtml($block->formatReviewAmount($total)) ?></strong>
+        </p>
+    <?php endif; ?>
+
+    <?php if ($token !== ''): ?>
+        <?php if (isset($review['alternative'])): ?>
+            <?php $alternative = $review['alternative']; ?>
+            <form method="post"
+                  action="<?= $escaper->escapeUrl($block->getUrl('kramkitpricing/account/review', ['_nosid' => true])) ?>"
+                  class="kramkit-quick-order-panel">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                <textarea name="sheet" hidden><?= $escaper->escapeHtml($alternative['sheet']) ?></textarea>
+                <p><?= $escaper->escapeHtml(__(
+                    'The suggested quantities would bring these lines to %1 %2 and save %1 %3. Review them separately before adding anything.',
+                    $currency, $alternative['total'], $alternative['saving']
+                )) ?></p>
+                <button type="submit" class="action"><?= $escaper->escapeHtml(__('Review suggested quantities')) ?></button>
+            </form>
+        <?php endif; ?>
+        <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('kramkitpricing/account/confirm', ['_nosid' => true])) ?>"
+              class="kramkit-quick-order-confirm">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+            <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($token) ?>">
+            <p><?= $escaper->escapeHtml(__('Confirm the quantities you entered within 15 minutes.')) ?></p>
+            <button type="submit" class="action primary"><?= $escaper->escapeHtml(__('Add all to cart')) ?></button>
+        </form>
+    <?php endif; ?>
+
+    <details class="kramkit-quick-order-panel"<?php if ($token === ''): ?> open<?php endif; ?>>
+        <summary><?= $escaper->escapeHtml(__('Edit and review again')) ?></summary>
+        <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('kramkitpricing/account/review', ['_nosid' => true])) ?>"
+              class="kramkit-quick-order-fields">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+            <div class="kramkit-my-prices-field">
+                <label for="kramkit-quick-order-retry"><?= $escaper->escapeHtml(__('Order sheet (CSV or TSV)')) ?></label>
+                <p id="kramkit-quick-order-retry-help">
+                    <?= $escaper->escapeHtml(__('Use one exact SKU and quantity per line, with a period for decimals. The header sku,qty is optional. Limit 50 SKUs and 32 KiB.')) ?>
+                    <?= $escaper->escapeHtml(__('For configurable variants, use the header sku,qty,parent_sku. Enter the variant SKU first and the exact parent SKU third. Leave the parent SKU field empty for standalone products.')) ?>
+                </p>
+                <textarea id="kramkit-quick-order-retry" name="sheet" rows="5" spellcheck="false" autocapitalize="off"
+                          aria-describedby="kramkit-quick-order-retry-help" required><?= $escaper->escapeHtml($block->getReviewSheet()) ?></textarea>
+            </div>
+            <button type="submit" class="action"><?= $escaper->escapeHtml(__('Review sheet')) ?></button>
+        </form>
+    </details>
+</div>

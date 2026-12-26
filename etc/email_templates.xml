@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Email:etc/email_templates.xsd">
+    <template id="kramkit_customer_pricing_price_expirations" label="Price Expiration Digest" file="price_expirations.html" type="html" module="KramKit_CustomerSpecificPricing" area="frontend"/>
+</config>

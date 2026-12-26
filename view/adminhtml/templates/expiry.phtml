@@ -1,0 +1,126 @@
+<?php
+declare(strict_types=1);
+
+use KramKit\CustomerSpecificPricing\Block\Adminhtml\Expiry;
+use KramKit\CustomerSpecificPricing\Controller\Adminhtml\Expiry\Index;
+
+/** @var Expiry $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$data = $block->getViewData();
+$filters = $data['filters'];
+$report = $data['report'];
+$websites = $block->getWebsiteOptions();
+$types = $block->getTypeOptions();
+?>
+<div class="kramkit-csp-expiry">
+    <?php if ($websites): ?>
+        <form class="kramkit-csp-expiry-filters" method="get" action="<?= $escaper->escapeUrl($block->getUrl(Index::ROUTE)) ?>">
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-expiry-website"><?= $escaper->escapeHtml(__('Website')) ?></label>
+                <select class="admin__control-select" id="csp-expiry-website" name="website_id">
+                    <?php foreach ($websites as $id => $name): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr((string) $id) ?>" <?= $filters['website_id'] === $id ? 'selected' : '' ?>><?= $escaper->escapeHtml($name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-expiry-days"><?= $escaper->escapeHtml(__('Expiry window')) ?></label>
+                <select class="admin__control-select" id="csp-expiry-days" name="days">
+                    <?php foreach (Expiry::WINDOWS as $days): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr((string) $days) ?>" <?= $filters['days'] === $days ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Next %1 days', $days)) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="csp-expiry-type"><?= $escaper->escapeHtml(__('Price type')) ?></label>
+                <select class="admin__control-select" id="csp-expiry-type" name="type">
+                    <?php foreach ($types as $type => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($type) ?>" <?= $filters['type'] === $type ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Apply filters')) ?></button>
+        </form>
+    <?php endif; ?>
+
+    <?php if ($data['error'] !== null): ?>
+        <div class="message message-error"><div><?= $escaper->escapeHtml($data['error']) ?></div></div>
+    <?php elseif ($report !== null): ?>
+        <p><?= $escaper->escapeHtml(__('Active prices without a renewal, ending between %1 and %2 UTC. Soonest expiry first.', $report['as_of'], $report['cutoff'])) ?></p>
+        <dl class="kramkit-csp-expiry-counts">
+            <?php foreach ($types as $type => $label): ?>
+                <div<?= $filters['type'] === $type ? ' class="kramkit-csp-expiry-selected"' : '' ?>>
+                    <dt><?= $escaper->escapeHtml($type === 'all' ? __('Total in window') : $label) ?></dt>
+                    <dd><?= $escaper->escapeHtml((string) $report['counts'][$type === 'all' ? 'total' : $type]) ?></dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+        <?php if ($block->canManageBulk()): ?>
+            <p><a class="action-default" href="<?= $escaper->escapeUrl($block->getWorkbenchUrl()) ?>"><?= $escaper->escapeHtml(__('Select agreements for bulk renewal')) ?></a></p>
+        <?php endif; ?>
+
+        <div class="kramkit-csp-expiry-table">
+            <table class="data-grid">
+                <caption class="abs-visually-hidden"><?= $escaper->escapeHtml(__('Expiring customer prices')) ?></caption>
+                <thead>
+                    <tr>
+                        <?php foreach ([__('Agreement ID'), __('Customer ID'), __('SKU'), __('Minimum quantity'), __('Ends (UTC)'), __('Ownership and actions')] as $heading): ?>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                        <?php endforeach; ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (!$report['rows']): ?>
+                        <tr><td class="empty-text" colspan="6"><?= $escaper->escapeHtml(__('No expiring prices match these filters.')) ?></td></tr>
+                    <?php endif; ?>
+                    <?php $canManage = $block->canManage(); ?>
+                    <?php foreach ($report['rows'] as $row): ?>
+                        <?php
+                        $id = $row['agreement_id'];
+                        $shared = $row['price_list_id'] !== null;
+                        $external = $row['external_source'] !== null;
+                        ?>
+                        <tr>
+                            <td>
+                                <?php if ($shared): ?>
+                                    <?= $escaper->escapeHtml(__('#%1', $id)) ?>
+                                <?php else: ?>
+                                    <a href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/agreement/index', ['agreement_id' => $id])) ?>"><?= $escaper->escapeHtml(__('#%1', $id)) ?></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= $escaper->escapeHtml($shared ? __('Multiple customers') : __('#%1', $row['customer_id'])) ?></td>
+                            <td><?= $escaper->escapeHtml($row['sku']) ?></td>
+                            <td><?= $escaper->escapeHtml($row['min_qty']) ?></td>
+                            <td class="kramkit-csp-expiry-time">
+                                <time datetime="<?= $escaper->escapeHtmlAttr(str_replace(' ', 'T', $row['ends_at']) . 'Z') ?>"><?= $escaper->escapeHtml($row['ends_at']) ?></time>
+                            </td>
+                            <td class="kramkit-csp-expiry-actions">
+                                <?php if ($shared && isset($types['shared'])): ?>
+                                    <a href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/pricelist/index', ['list_id' => $row['price_list_id']])) ?>"><?= $escaper->escapeHtml(__('%1, revision %2', $row['list_code'], $row['list_revision'])) ?></a>
+                                <?php elseif ($external): ?>
+                                    <?= $escaper->escapeHtml(__('Managed by %1', $row['external_source'])) ?>
+                                <?php elseif (!$shared): ?>
+                                    <?= $escaper->escapeHtml(__('Manual agreement')) ?>
+                                    <?php if ($canManage): ?>
+                                        <br/><a href="<?= $escaper->escapeUrl($block->getUrl('customerpricing/agreement/index', ['renew_id' => $id])) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Schedule renewal for agreement #%1', $id)) ?>"><?= $escaper->escapeHtml(__('Schedule renewal')) ?></a>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($report['rows']): ?>
+            <nav class="kramkit-csp-expiry-pages" aria-label="<?= $escaper->escapeHtmlAttr(__('Price expiration pages')) ?>">
+                <?php if ($report['page'] > 1): ?>
+                    <a class="action-default" rel="prev" href="<?= $escaper->escapeUrl($block->getPageUrl($report['page'] - 1)) ?>"><?= $escaper->escapeHtml(__('Previous')) ?></a>
+                <?php endif; ?>
+                <span><?= $escaper->escapeHtml(__('Page %1 of %2 · %3 shown', $report['page'], $report['pages'], count($report['rows']))) ?></span>
+                <?php if ($report['page'] < $report['pages']): ?>
+                    <a class="action-default" rel="next" href="<?= $escaper->escapeUrl($block->getPageUrl($report['page'] + 1)) ?>"><?= $escaper->escapeHtml(__('Next')) ?></a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

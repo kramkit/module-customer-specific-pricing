@@ -1,0 +1,83 @@
+.kramkit-csp-expiry-filters {
+    align-items: flex-end;
+    background: #f8f8f8;
+    border: 1px solid #d6d6d6;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.6rem;
+    margin-bottom: 2rem;
+    padding: 1.6rem;
+}
+
+.kramkit-csp-expiry-filters .admin__field {
+    margin: 0;
+}
+
+.kramkit-csp-expiry-filters .admin__field-label {
+    display: block;
+    margin-bottom: .6rem;
+    text-align: left;
+}
+
+.kramkit-csp-expiry-filters .admin__field,
+.kramkit-csp-expiry-filters .admin__control-select {
+    max-width: 100%;
+}
+
+.kramkit-csp-expiry-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 1.6rem 0;
+}
+
+.kramkit-csp-expiry-counts div {
+    border: 1px solid #d6d6d6;
+    padding: .8rem 1.2rem;
+}
+
+.kramkit-csp-expiry-counts .kramkit-csp-expiry-selected {
+    border-color: #514943;
+    background: #f8f8f8;
+}
+
+.kramkit-csp-expiry-counts dt {
+    font-weight: normal;
+}
+
+.kramkit-csp-expiry-counts dd {
+    font-size: 2rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.kramkit-csp-expiry-table {
+    margin-top: 1.6rem;
+    overflow-x: auto;
+}
+
+.kramkit-csp-expiry-table .data-grid {
+    min-width: 66rem;
+}
+
+.kramkit-csp-expiry-table .data-grid td {
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+
+.kramkit-csp-expiry-time {
+    white-space: nowrap;
+}
+
+.kramkit-csp-expiry-actions {
+    min-width: 15rem;
+}
+
+.kramkit-csp-expiry-pages {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin: 1.6rem 0;
+}
